@@ -42,6 +42,10 @@ function micError(code){
   }
   stop((hint[code]||tr('Check your microphone or switch voice mode.','माइक जाँचें या आवाज़ का मोड बदलें।'))+' ('+code+')')
 }
+function showTranscript(){
+  return typeof agent!=='undefined'&&agent.heard&&(agent.missed||agent.pending||
+    typeof session!=='undefined'&&(session.offer.length||session.justAdded))
+}
 function listen(id,attempt=0){
   if(!live||id!==epoch)return
   if(backup)return localListen(id)
@@ -70,7 +74,7 @@ function listen(id,attempt=0){
   rec.onstart=()=>{
     if(!current())return
     status('listen')
-    tip(typeof agent!=='undefined'&&(agent.missed||agent.pending)&&agent.heard?agent.heard:
+    tip(showTranscript()?agent.heard:
       attempt?tr('Try again. Say an item and quantity.','फिर बोलें। सामान और मात्रा बताएँ।'):tr('Speak now. Your words will appear here.','अब बोलें। आपके शब्द यहाँ दिखेंगे।'))
     clearTimeout(deadline)
     deadline=setTimeout(finish,12000)
@@ -155,7 +159,7 @@ async function capture(id,diagnostic){
     status('listen')
     $('#meter').hidden=false
     tip(diagnostic?tr('Speak for a few seconds. ','कुछ सेकंड बोलें। ')+device.label:
-      (agent.missed||agent.pending)&&agent.heard?agent.heard:tr('Speak now. Pause when done.','अब बोलें। बोलने के बाद रुकें।'))
+      showTranscript()?agent.heard:tr('Speak now. Pause when done.','अब बोलें। बोलने के बाद रुकें।'))
     let peak=0,lastSound=0,voiced=0
     const started=performance.now()
     let recorder

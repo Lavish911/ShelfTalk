@@ -12,9 +12,16 @@ with sync_playwright() as p:
       start(){window.rec=this;this.onstart()} abort(){window.rec=null}
     };Object.defineProperty(window,'speechSynthesis',{value:{cancel(){},speak(u){setTimeout(()=>u.onend(),5)}}})""")
     page.goto(os.getenv('DEMO_URL', Path('index.html').resolve().as_uri()))
-    def say(phrase):
+    def say(phrase,confidence=.95):
         page.wait_for_function("window.rec && document.querySelector('.voice').dataset.state==='listen'")
-        page.evaluate("""words=>{window.previous=rec;const r=[{transcript:words,confidence:.95}];r.isFinal=true;rec.onresult({results:[r],resultIndex:0})}""",phrase)
+        page.evaluate("""([parts,confidence])=>{
+          window.previous=rec
+          const results=[]
+          for(const transcript of parts){
+            results.push(Object.assign([{transcript,confidence}],{isFinal:true}))
+            rec.onresult({results,resultIndex:results.length-1})
+          }
+        }""",[phrase if isinstance(phrase,list) else [phrase],confidence])
         page.wait_for_function('window.previous!==window.rec')
     def type_order(s):
         page.fill('input',s)
@@ -110,8 +117,16 @@ with sync_playwright() as p:
         assert model.value.json()['call']['name']=='suggest'
         page.wait_for_function("document.querySelector('#chips').textContent.includes('Add both')")
         assert page.inner_text('#amount')=='₹0'
-        say('add both')
+        say('yes',.42)
+        assert page.inner_text('#amount')=='₹0'
+        assert 'Add both' in page.inner_text('#chips')
+        say(['Yes.', 'Add it,', 'add both.'],.48)
         assert page.inner_text('#progress')=='2 items'
+        assert 'Added' in page.inner_text('#prompt')
+        pair_price=page.inner_text('#amount')
+        say('add both')
+        assert 'Already added' in page.inner_text('#prompt')
+        assert page.inner_text('#amount')==pair_price
         assert 0<int(page.inner_text('#amount')[1:])<=100
         say('what was my budget')
         assert '100' in page.inner_text('#prompt')

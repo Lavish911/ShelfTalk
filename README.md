@@ -19,7 +19,7 @@ Open the [demo](https://shelftalk-stocktake.vercel.app/) in Chrome. Select **Sta
 ### Try a conversation
 
 1. Leave **AI on** and choose English. Ask “Can you suggest two things for breakfast under ₹100?” The first reply may take longer while the server loads the model.
-2. Check the suggestion, then say “Add both”. The agent uses the suggestion from the previous turn. Check the products, quantities and prices in the cart.
+2. Check the suggestion, then say “Add both”. You can also say “yes, add it”. The agent uses the suggestion from the previous turn. Check the products, quantities and prices in the cart.
 3. Say “Checkout”. To change something, say “Edit cart”. Only confirm once the quantities look right.
 
 You can also ask “Can I get a couple of loaves of bread?” Wait for the agent to ask you to confirm two loaves. Say “yes” to see ₹90 in the cart on a fresh order. Ask “Do you have coffee?” and check that the cart stays unchanged. Open **Conversation log** to see which tool the model proposed.
@@ -55,6 +55,8 @@ A friend tried an early version in Chrome on Windows. The microphone sometimes m
 | The original stocktake treated four as the quantity left and suggested ordering eight. | Direct ordering now adds four packets. |
 | “Add two eggs one sugar” failed without “and”. “Two breads” also failed. | The parser accepts adjacent quantity and product pairs and plural names. |
 | An unrelated milk example played after an unknown request. | The agent keeps the original transcript visible and offers product buttons. |
+
+A later voice test exposed a loop after “Shall I add both?” A weak “yes” used to move the cart into a different confirmation step where “add both” was ignored. The app now keeps the offer open, understands combined replies like “yes, add it, add both”, and tells you the updated total. Repeating the acceptance leaves the quantities unchanged.
 
 Automated browser tests and synthetic speech checks cover these examples. The friend tried the earlier app. The new model flow has only been tested with scripted turns so far.
 
@@ -101,7 +103,7 @@ The model can also propose a change directly. The browser validates the function
 
 The tab keeps the last six user and assistant exchanges for context, plus the current suggestion and budget. When AI is enabled, a conversational request sends the current text, recent exchanges, cart quantities, suggestion and budget to the chat function. The function receives no microphone audio and does not persist the chat. **Start over**, **New order** or reloading clears the session. Save the receipt first.
 
-Browser mode requests up to five alternatives and waits 850 ms for split final results. Recognition confidence between zero and 0.65 prompts a check. A zero score is treated as unavailable. The controller ignores late callbacks from interrupted turns.
+Browser mode requests up to five alternatives and waits 850 ms for split final results. For direct quantity edits, recognition confidence between zero and 0.65 prompts a check. With a priced suggestion, a weak “yes” prompts one clarification. An explicit “add both” or a repeated “yes” accepts the offer unless the weak recognition has a conflicting negative alternative. A zero score is treated as unavailable. The controller ignores late callbacks from interrupted turns.
 
 Speech recognition is a separate step. The browser may send audio to its speech provider even with **AI off**. Optional on-device mode downloads Transformers.js 3.8.1 and the quantized Xenova/whisper-tiny model on first use. It processes short audio clips locally. To also keep transcripts out of the chat service, switch **AI off**.
 

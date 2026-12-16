@@ -165,3 +165,75 @@ test('a stale offer cannot be accepted after a new unrelated turn',async()=>{
   await turn('yes')
   assert.equal(total(cart.q),0)
 })
+
+for(const phrase of ['yes','add it','add both','yes add it add both','Yes, add both of them.',
+    'Yes. Add it. Add both!', 'yeah go ahead and add them both', 'yes please add both to my cart',
+    'please add it and add both','okay sure','हाँ दोनों जोड़ दो']){
+  test('accept the breakfast pair once with '+phrase,async()=>{
+    const {cart,turn,sent,s}=fixture(suggest('bread','eggs'))
+    await turn('breakfast under 100')
+    const reply=await turn(phrase)
+    assert.match(reply.reply,/Added.*₹52/)
+    assert.equal(cart.pending,null)
+    assert.deepEqual(s.offer,[])
+    assert.deepEqual(cart.q,[0,1,1,0,0,0])
+    await turn('yes add both')
+    assert.equal(cart.history.length,1)
+    assert.equal(total(cart.q),52)
+    assert.equal(sent.length,1)
+    await turn('undo')
+    assert.equal(total(cart.q),0)
+  })
+}
+test('a weak yes keeps the offer, then an explicit reply adds the pair once',async()=>{
+  for(const next of ['yes','add it','add both','yes add it add both']){
+    const {cart,turn,sent,s}=fixture(suggest('bread','eggs'))
+    await turn('breakfast under 100')
+    await turn('yes',{low:true})
+    assert.equal(cart.pending,null)
+    assert.deepEqual(s.offer,['bread','eggs'])
+    assert.equal(total(cart.q),0)
+    await turn(next,{low:true})
+    assert.equal(total(cart.q),52)
+    assert.equal(sent.length,1)
+  }
+})
+test('a negative speech alternative blocks an uncertain acceptance and allows cancellation',async()=>{
+  const {cart,turn,s}=fixture(suggest('bread','eggs'))
+  await turn('breakfast under 100')
+  await turn('add both',{low:true,alternatives:['no']})
+  assert.equal(total(cart.q),0)
+  await turn('No, don’t add both.')
+  assert.deepEqual(s.offer,[])
+  assert.equal(total(cart.q),0)
+})
+test('an unfinished reply keeps the original offer without guessing or asking AI',async()=>{
+  const {cart,turn,sent}=fixture(suggest('bread','eggs'))
+  await turn('breakfast under 100')
+  await turn('yes add')
+  assert.equal(total(cart.q),0)
+  await turn('add both')
+  assert.equal(total(cart.q),52)
+  assert.equal(sent.length,1)
+})
+test('acceptance is scoped to an existing offer or pending addition, never checkout',async()=>{
+  const {cart,turn}=fixture(null)
+  await turn('yes add it')
+  assert.equal(total(cart.q),0)
+  await turn('add 2 eggs one sugar',{low:true})
+  assert.ok(cart.pending)
+  await turn('yes add both')
+  assert.equal(total(cart.q),62)
+  await turn('checkout')
+  await turn('yes add both')
+  assert.equal(cart.done,false)
+  assert.ok(cart.reviewing)
+})
+test('a negative, extra product or conditional is never treated as agreement to the pair',async()=>{
+  for(const text of ['no','no thanks','yes but not both','yes add both if they are free','add both except eggs','yes add tea']){
+    const {turn,cart}=fixture(suggest('bread','eggs'))
+    await turn('breakfast under 100')
+    await turn(text)
+    assert.equal(total(cart.q),0,text)
+  }
+})

@@ -7,7 +7,29 @@
   const unknown=/\b(coffee|juice|water|butter|cheese|flour|yogh?urt|salt|chocolate|apples?|bananas?|biscuits?|cookies?|curd|paneer|onions?|tomatoes?|potatoes?)\b|कॉफी|कॉफ़ी|आटा/i
   const advice=/\b(?:suggest\w*|recommend\w*|ideas?|breakfast|lunch|dinner|snacks?|meal|under|budget|cheap\w*|instead|something|omelet\w*|recipe|cook|afford|options?|pair\w*)\b|नाश्त|सुझा|बजट|सस्त/i
   const pricing=/\b(price|cost|available|sell|stock|carry|how much|do you have|do you offer|do you keep|what products|how expensive)\b|दाम|कीमत|कितने का|मिलता/i
-  const accept=/^(?:(?:yes|yeah|ok|okay|sure)[, ]+)?(?:(?:please )?(?:add|take|include|give me|i'll take|go with|let's do|i want) (?:them both|them|both|all(?: of them)?|it|that|those|these|the pair|everything|the first(?: one)?|the second(?: one)?)|both|yes|sure|yes please|okay|go ahead|sounds good|हाँ|हां|दोनों(?: जोड़ दो)?)(?: please| to (?:my |the )?cart)?$/i
+  // Chrome sometimes returns several final fragments as one reply, e.g.
+  // "Yes. Add it, add both." Consume the entire reply before applying one edit.
+  const affirmative=/^(?:yes|yep|yeah|yup|ok(?:ay)?|sure|go ahead|sounds good|please do|do it|absolutely|correct|haan|han|हाँ|हां|जी)(?= |$)/
+  const addReply=/^(?:(?:can you |could you |would you |you can )?(?:please )?(?:add|take|include|give me|i'll take|go with|let's do|i want|put) (?:them both|both(?: of (?:them|these|those|the items)|(?: the)? (?:items|things|products))?|them|all(?: of them)?|it|that|those|these|the pair|everything|(?:the )?(?:first|second)(?: one)?)(?: (?:in|into|to) (?:my |the )?(?:basket|cart|order))?|both(?: of them)?|दोनों(?: जोड़ दो| डाल दो)?|जोड़ दो|इसे जोड़ दो|dono(?: add kar do)?)(?= |$)/
+  function confirmation(text){
+    let rest=clearText(text).replace(/[,.!?।…]+/g,' ').replace(/\s+/g,' ').trim()
+    if(/^(?:no|nope|no thanks|no thank you|cancel|never mind|(?:no |please )?(?:don't|do not)(?: add (?:it|them|both))?|नहीं|नही|नहि|nahi)$/.test(rest))return 'no'
+    let decision=null
+    while(rest){
+      if(decision&&rest.startsWith('and ')&&addReply.test(rest.slice(4)))rest=rest.slice(4)
+      const part=rest.match(addReply)?.[0]
+      const phrase=part||rest.match(affirmative)?.[0]||rest.match(/^(?:please|thank you|thanks|um|uh)(?= |$)/)?.[0]
+      if(!phrase)return null
+      if(part){
+        const which=/first/.test(part)?'first':/second/.test(part)?'second':'add'
+        if(decision&&decision!=='yes'&&decision!==which)return null
+        decision=which
+      }else if(affirmative.test(phrase))decision||='yes'
+      rest=rest.slice(phrase.length).trim()
+    }
+    return decision
+  }
+  const unsureReply=/^(?:yes|ok(?:ay)?|yeah|yep|sure|please add|add|both|हाँ|हां|जी)(?:[,.! ]|$)/
   const directQuestion=/^(?:how|why|which|when|what|where|is|are|does|do you|can you suggest|would|could i afford)\b/i
   const clearText=text=>text.trim().toLowerCase().replace(/[.!?।]+$/,'').replace(/’/g,"'")
   const validId=x=>keys.includes(x)
@@ -26,6 +48,8 @@
       this.history=[]
       this.offer=[]
       this.offerQty=1
+      this.checking=null
+      this.justAdded=false
       this.excluded=new Set()
       this.budget=null
       this.topic=''
@@ -84,8 +108,25 @@
         return {reply,via}
       }
       const local=()=>cart.turn(text.replace(/^(?:please )?(?:can|could|would) you (?:please )?(?=add |put |remove |set |change |make )/i,''),low,alternatives)
-      // Only direct, explicit user turns can confirm a pending edit or checkout.
-      if(cart.pending||cart.done||cart.reviewing||!enabled)return finish(local())
+      // Checkout always requires the separate, explicit checkout command.
+      const repeat=this.justAdded
+      this.justAdded=false
+      if(cart.done||cart.reviewing||!enabled)return finish(local())
+      const answer=confirmation(s)
+      const conflict=low&&alternatives.some(a=>confirmation(a)==='no'||/\b(?:don't|not|cancel|stop|no)\b|नहीं/i.test(a))
+      if(cart.pending){
+        if(answer==='no')return finish(cart.turn('no'))
+        const adding=cart.pending.ids.every(i=>cart.pending.q[i]>cart.q[i])
+        if(answer==='yes'||answer==='add'&&adding){
+          if(low)return finish(t('I’m not sure I heard that. Tap Yes to apply the change or No to cancel.','सही से सुनाई नहीं दिया। बदलाव के लिए हाँ या रद्द करने के लिए नहीं दबाएँ।'))
+          return finish(cart.turn('yes'))
+        }
+        return finish(local())
+      }
+      if(repeat&&!this.offer.length&&(answer==='yes'||answer==='add')){
+        this.justAdded=true
+        return finish(t('Already added. ','पहले ही जोड़ दिया है। ')+cart.summary(),'memory')
+      }
       const run=(name,args={},sensitive=low)=>tools.run(cart,name,args,{low:sensitive})
       const edit=(changes,guard=low)=>run('edit_cart',{changes},guard).message
       if(this.offer.length===1&&/^(?:(?:yes[, ]+)?(?:i'll take |give me |add |make it )?)(?:[0-9]{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)(?: of (?:them|those))?(?: please)?$/.test(s)){
@@ -93,14 +134,29 @@
         const action=/make it/.test(s)?'set':'add'
         return finish(cart.turn(action+' '+quantity+' '+this.offer[0],low),'memory')
       }
-      if(this.offer.length&&accept.test(s)){
-        const selected=s.includes('first')?this.offer.slice(0,1):s.includes('second')?this.offer.slice(1,2):this.offer
-        if(!selected.length)return finish(t('There was only one suggestion.','एक ही सुझाव था।'))
-        return finish(edit(selected.map(product=>({product,operation:'add',quantity:this.offerQty}))),'memory · edit_cart')
-      }
-      if(/^(?:no|no thanks|no thank you|cancel|नहीं|नही)$/.test(s)&&this.offer.length){
+      if(this.offer.length&&answer==='no'){
         this.offer=[]
         return finish(t('Okay, I left your cart as it was. What else do you need?','ठीक है, कार्ट में बदलाव नहीं हुआ। और क्या चाहिए?'))
+      }
+      if(this.offer.length&&answer){
+        const selected=answer==='first'?this.offer.slice(0,1):answer==='second'?this.offer.slice(1,2):this.offer
+        if(!selected.length)return finish(t('There was only one suggestion.','एक ही सुझाव था।'))
+        // The items and price have already been read out. A weak bare "yes"
+        // gets one clarification, without replacing the offer with a new edit.
+        const repeated=this.checking?.offer===this.offer&&this.checking.answer===answer
+        if(conflict||low&&answer!=='add'&&!repeated){
+          this.checking=conflict?null:{offer:this.offer,answer}
+          const label=answer==='first'||answer==='second'?'Add the '+answer:this.offer.length===2?'Add both':'Add it'
+          return finish(t('I’m not sure I heard you. Say or tap “'+label+'” to add the suggestion, or “No thanks” to skip it.','सही से सुनाई नहीं दिया। जोड़ने के लिए हाँ या छोड़ने के लिए नहीं बोलें या दबाएँ।'),'memory')
+        }
+        const changes=selected.map(product=>({product,operation:'add',quantity:this.offerQty}))
+        const result=run('edit_cart',{changes},false)
+        if(!result.ok||result.pending)return finish(result.message,'memory · edit_cart')
+        this.justAdded=true
+        this.checking=null
+        const list=selected.map(p=>cart.line(keys.indexOf(p),this.offerQty)).join(t(' and ',' और '))
+        return finish(t('Added '+list+'. Your total is ₹'+result.cart.total+'. Say checkout or keep shopping.',
+          list+' जोड़ दिए। कुल ₹'+result.cart.total+'। और सामान बोलें या ऑर्डर दिखाओ कहें।'),'memory · edit_cart')
       }
       if(/\b(?:my budget|budget did i|how much did i say)\b/.test(s)&&!/\d/.test(s)&&this.budget!==null)
         return finish(t('You set a budget of ₹','आपका बजट है ₹')+this.budget+'.','memory')
@@ -113,6 +169,14 @@
       const refine=this.offer.length>0&&/^(?:no |skip |avoid |without |instead|anything else|something else|i don't|only |just |actually no |i am |i'm )/.test(s)
       if(this.offer.length&&found.length===1&&this.offer.includes(found[0])&&/^(?:just|only) (?:the )?[a-z]+(?: please)?$/.test(s))
         return finish(edit([{product:found[0],operation:'add',quantity:1}]),'memory · edit_cart')
+      // Keep a recognisably incomplete reply attached to the current offer.
+      // A new product request or unrelated topic still takes the normal path.
+      if(this.offer.length&&!found.length&&!refine&&!unknown.test(s)&&!advice.test(s)&&!pricing.test(s)&&
+         (unsureReply.test(s)||alternatives.some(a=>confirmation(a)==='add'))&&!/\b(?:checkout|undo|total)\b/.test(s)){
+        cart.missed=false
+        return finish(t('Your cart is unchanged. Say or tap “'+(this.offer.length===2?'Add both':'Add it')+'” or “No thanks”.',
+          'कार्ट में बदलाव नहीं हुआ। हाँ या नहीं बोलें या दबाएँ।'),'memory')
+      }
       const politeEdit=/^would you (?:please )?(?:add|put|remove|set|make|give|change) /.test(s)
       if(!refine&&!advice.test(s)&&!pricing.test(s)&&(!directQuestion.test(s)||politeEdit)&&!/half (?:a )?dozen/.test(s)){
         const reply=local()
