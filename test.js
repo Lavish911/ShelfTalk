@@ -123,3 +123,17 @@ test('conflicting alternative products are not proposed',()=>{
   c.turn('hil ford',false,['two breads','4 milk'])
   assert.equal(c.pending,null)
 })
+test('friend trial: "add too milk" needs confirmation and unrelated words leave the cart alone',()=>{
+  const c=new Cart()
+  assert.match(c.turn('add too milk'),/2 milk packets/)
+  assert.equal(c.q[0],0)
+  c.turn('yes')
+  c.turn('how are you')
+  assert.deepEqual(c.q,[2,0,0,0,0,0])
+  assert.deepEqual(run('add two milk').q,c.q)
+})
+test('Hindi order distinguishes two packets from the final request verb',()=>{
+  const c=new Cart(true)
+  assert.match(c.turn('मुझे दूध के दो पैकेट दो'),/2 दूध के पैकेट/)
+  assert.deepEqual(c.q,[2,0,0,0,0,0])
+})

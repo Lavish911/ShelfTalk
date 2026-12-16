@@ -2,7 +2,7 @@
 
 **English and Hindi voice ordering for a neighbourhood kirana store**
 
-[Try the live demo](https://shelftalk-stocktake.vercel.app/) · [Quick guide](https://shelftalk-stocktake.vercel.app/guide.html) · [Project note](https://shelftalk-stocktake.vercel.app/note.html)
+[Try the live demo](https://shelftalk-stocktake.vercel.app/) · [Quick guide](https://shelftalk-stocktake.vercel.app/guide.html) · [Project note](PROJECT_NOTE.md)
 
 ## Use case
 
@@ -35,6 +35,8 @@ A friend tried an early version in Chrome on Windows. The microphone sometimes m
 
 | Problem observed during development | Change |
 | --- | --- |
+| A friend said “add two milk” and the transcript contained “too”. | The agent checks whether the speaker meant two milk packets before committing the change. |
+| The same friend ran into an error on a second try in Hindi. | Updated Hindi prompts and the product and quantity parser. |
 | “Give me milk four” could become “milk for” or “milk flour”. | The agent asks for confirmation before applying an uncertain quantity. |
 | The original stocktake treated four as the quantity left and suggested ordering eight. | Direct ordering now adds four packets. |
 | “Add two eggs one sugar” failed without “and”. “Two breads” also failed. | The parser accepts adjacent quantity and product pairs and plural names. |
@@ -92,7 +94,7 @@ Set `BROWSER_CHANNEL` to `chrome` to use installed Chrome. Set `DEMO_URL` to che
 
 The small catalogue and rule-based dialogue make mistakes reproducible. They also limit vocabulary. Each request supports whole quantities up to 99 per product. A confident transcription error can still reach the cart, so the agent reads the order back before confirmation.
 
-The next useful test is to run the same shopping list with several speakers in a quiet room and a noisy kitchen. Compare retries, incorrect quantities and completion time. For 1,000 customers, a real shop would also need separate customer sessions, a store catalogue, server-side price and availability checks and protection against duplicate orders.
+With another week, the priority would be to let kirana shops upload their own products and prices. To evaluate voice reliability, compare retries, incorrect quantities and completion time in a quiet room and a noisy kitchen. For 1,000 customers, a real shop would also need separate customer sessions, server-side price and availability checks and protection against duplicate orders.
 
 ## Tools
 
