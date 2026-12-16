@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css"><title>ShelfTalk · Project note</title>
+<main><article><nav><a href="index.html">← ShelfTalk</a><a href="guide.html">Demo guide</a></nav>
+<h1>A grocery order by voice</h1>
+<p>Someone looking through the kitchen can call out the groceries they need as they go. ShelfTalk adds them to a cart, reads back the quantities and prepares an itemised demo receipt.</p>
+<h2>What changed after the trial</h2>
+<p>A friend trying an early version in Windows Chrome ran into missed speech. “Give me milk four” sometimes came through as “milk for” or “milk flour”. The app now checks uncertain quantities, retries silent turns and offers a mic test and on-device recognition. Choosing Hindi also switches the interface and prompts.</p>
+<p>The biggest mismatch was the meaning of four. The first version assumed four packets remained on a shelf and calculated a top-up of eight. The request was for four packets. Direct ordering now adds exactly four. “Add two more” and “make that two” have different effects.</p>
+<h2>What remains</h2>
+<p>The next step is to repeat the trial on the same device and measure how often people need to repeat an item or correct the cart. The demo uses six products and sample prices. Checkout creates a local receipt. There is no payment or delivery service.</p>
+<h2>Tools</h2>
+<p>HTML, CSS, JavaScript, browser speech services and optional Whisper Tiny through Transformers.js. OpenAI Codex assisted with implementation, tests and documentation. Tests use Node.js and Python Playwright. Vercel hosts the demo.</p>
+<a href="source.html">Explore the source files →</a></article></main></html>

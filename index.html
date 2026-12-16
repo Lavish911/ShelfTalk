@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShelfTalk · Voice ordering</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></symbol>
+<symbol id="bag" viewBox="0 0 24 24"><path d="M4 7h16l1 14H3zM8 10V6a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9zM16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
+</defs></svg>
+<header><div class="line wrap"><strong><i><svg viewBox="0 0 28 28"><path d="M4 11v6m5-10v14m5-18v22m5-18v14m5-10v6"/></svg></i>ShelfTalk</strong>
+<nav><a href="guide.html" target="_blank" rel="noopener" data-en="Quick guide ↗" data-hi="गाइड ↗"></a>
+<div class="switch"><button id="en" lang="en">English</button><button id="hi" lang="hi">हिन्दी</button></div></nav></div></header>
+<main class="wrap">
+<div class="line intro"><div><small data-en="DEMO STORE  /  GROCERIES" data-hi="डेमो स्टोर  /  किराना"></small>
+<h1 data-en="Order groceries" data-hi="किराना मँगाएँ"></h1></div>
+<button id="reset">↻ &nbsp;<span data-en="Start over" data-hi="फिर से शुरू करें"></span></button></div>
+<div class="grid">
+<section class="voice" data-state="idle">
+<div class="line"><span id="status" role="status"></span><button id="sound"><svg><use href="#speaker"/></svg><span></span></button></div>
+<div class="visual"><svg viewBox="0 0 520 140" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ink"><stop stop-color="#a9adff"/><stop offset=".28" stop-color="#65faff"/><stop offset=".68" stop-color="#baa7ff"/><stop offset="1" stop-color="#ff99ea"/></linearGradient></defs><g id="waves"></g></svg>
+<button id="orb"><svg><use href="#mic"/></svg></button></div>
+<h2 id="prompt" aria-live="polite"></h2>
+<p id="tip" aria-live="polite"></p>
+<div id="meter" hidden><div id="level"></div></div>
+<div class="actions"><button id="talk"><span id="action"></span></button><button id="testMic" data-en="Test mic" data-hi="माइक जाँचें"></button></div>
+<div class="mode"><button id="mode"></button></div>
+<div id="backupInfo" hidden></div>
+<form><input aria-label="Type an order or command" maxlength="100" autocomplete="off"><button aria-label="Send"><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button></form>
+<div id="chips"></div></section>
+<section class="sheet">
+<div class="line"><h3 data-en="Your cart" data-hi="आपका कार्ट"></h3><span id="progress"></span></div>
+<p class="caption" data-en="Sample prices · Tap + to add a product" data-hi="डेमो कीमतें · सामान जोड़ने के लिए + दबाएँ"></p>
+<div class="row labels"><small data-en="PRODUCT" data-hi="सामान"></small><small data-en="EACH" data-hi="कीमत"></small><small data-en="QUANTITY" data-hi="मात्रा"></small><small data-en="TOTAL" data-hi="कुल"></small></div>
+<div id="rows"></div>
+<div class="line subtotal"><span data-en="Cart total" data-hi="कुल कीमत"></span><strong id="amount" aria-live="polite"></strong></div>
+<div class="line foot"><button id="undo">↶ <span data-en="Undo" data-hi="वापस"></span></button>
+<button class="primary" id="finish"><svg><use href="#bag"/></svg><span data-en="Review order" data-hi="ऑर्डर देखें"></span> <b id="qty"></b></button></div>
+</section></div>
+<details><summary data-en="Conversation log" data-hi="बातचीत"></summary><div id="log"></div></details>
+<footer><span data-en="Demo checkout only. Browser voice may process audio online. Reloading clears the cart." data-hi="यह डेमो है। ब्राउज़र आवाज़ ऑनलाइन प्रोसेस कर सकता है। पेज रीलोड करने पर कार्ट खाली हो जाएगा।"></span> <a href="source.html" target="_blank" rel="noopener" data-en="Source files ↗" data-hi="सोर्स कोड ↗"></a></footer>
+</main>
+<dialog aria-labelledby="reviewTitle"><small id="stage"></small><h2 id="reviewTitle"></h2>
+<p id="summary"></p><pre></pre><div class="line subtotal"><span data-en="Total" data-hi="कुल"></span><strong id="bill"></strong></div>
+<p id="reviewHint" aria-live="polite"></p>
+<div class="line receiptTools"><button id="edit"></button><a id="csv" download="shelftalk-order.csv">CSV ↓</a><button id="copy"></button></div>
+<button id="confirm" class="primary" data-en="Confirm demo order" data-hi="डेमो ऑर्डर पक्का करें"></button>
+</dialog>
+<script src="engine.js"></script><script src="voice.js"></script><script src="app.js"></script></body></html>
