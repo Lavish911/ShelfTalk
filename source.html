@@ -7,18 +7,21 @@
 <p>These are the files behind the six-product demo. All dialogue rules, prompts and settings are included. No keys or model account are needed.</p>
 <p><a id="zip" href="ShelfTalk.zip" download>Download all files (.zip) ↓</a></p>
 <h2>Run locally</h2>
-<p>Extract the folder. With Python 3 installed, double-click <b>start.bat</b> on Windows or run <code>python3 serve.py</code> on macOS or Linux. Open the printed local address in Chrome. Keep the terminal open while testing.</p>
+<p>Extract the folder. For the full version, install Node.js 22.12 or newer. From the project directory, run <code>npm ci</code>, then <code>node server.js</code>. Open the printed local address in Chrome. Keep the terminal open. The first AI request needs internet access to download the model.</p>
+<p>For direct ordering without the conversational model, run <code>python3 serve.py</code> or double-click <b>start.bat</b> on Windows with Python 3 installed.</p>
 <h2>Browse the folder</h2>
 <p>Select a file to read its contents.</p>
 <div id="files"></div>
 <h2>How a turn works</h2>
-<p>Start opens the microphone immediately. After each answer, the app reads the next question and listens again. Browser mode joins final transcript fragments and retries brief silences. Test mic checks the actual audio level. Optional on-device recognition uses Whisper Tiny through Transformers.js and requires a model download.</p>
+<p>Start opens the microphone immediately. Browser mode joins final transcript fragments and retries brief silences. The browser may process audio online. Optional on-device recognition uses Whisper Tiny through Transformers.js and requires a model download.</p>
+<p>Direct orders run locally in English and Hindi. For English suggestions and follow-ups with AI on, <code>conversation.js</code> sends the current text, up to six recent exchanges, cart quantities, suggestion and budget to <code>api/chat.js</code>. The server runs LiquidAI LFM2.5-350M on the CPU. It receives no audio and does not persist chat. Starting over, beginning a new order or reloading clears the tab’s memory.</p>
+<p>The model proposes function calls. The browser checks them with <code>cart-tools.js</code> before applying changes. Only the user can confirm checkout. Switch AI off to use the local rules alone.</p>
 <p>Cart.turn interprets direct orders, additions, removals and corrections. A request for four packets adds four. “Make that two” replaces the last product’s quantity with two. A single undo reverses the whole previous request, including multi-product orders.</p>
 <p>The cart, checkout, copy button and CSV all read the same quantities and sample prices. If the speech sounds like “milk flour”, the cart waits for confirmation. Checkout is a local simulation. It calls no store or payment service.</p>
 <a href="note.html">Project note and limitations →</a>
 </article></main>
 <script>
-const names=['README.md','engine.js','voice.js','app.js','index.html','style.css','test.js','ui.test.js','smoke.py','serve.py','start.bat','guide.html','note.html','source.html']
+const names=['README.md','PROJECT_NOTE.md','api/chat.js','conversation.js','cart-tools.js','engine.js','voice.js','app.js','index.html','style.css','test.js','ui.test.js','conversation.test.js','cart-tools.test.js','smoke.py','server.js','package.json','package-lock.json','vercel.json','serve.py','start.bat','guide.html','note.html','source.html']
 const local=['localhost','127.0.0.1',''].includes(location.hostname)
 if(local)document.querySelector('#zip').hidden=true
 for(const name of names){
@@ -33,7 +36,7 @@ for(const name of names){
       const r=await fetch(local?name:'files/'+name+'.txt')
       if(!r.ok)throw Error('Missing file')
       code.textContent=await r.text()
-    }catch{code.textContent='Open the extracted folder or run serve.py to view the file.'}
+    }catch{code.textContent='Open the extracted folder or run the local server to view the file.'}
   }
 }
 </script></html>

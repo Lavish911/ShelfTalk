@@ -98,6 +98,46 @@ with sync_playwright() as p:
     type_order('मुझे दूध के चार पैकेट दो')
     assert milk()=='4'
     for width in [320,360,768,820,1280]:view(width)
+    if os.getenv('TEST_MODEL'):
+        # Keep this opt-in. A real model request can cold start the hosted function.
+        assert os.getenv('DEMO_URL'), 'Set DEMO_URL to the running Node or Vercel app'
+        page.reload()
+        page.set_default_timeout(45000)
+        page.click('#talk')
+        with page.expect_response('**/api/chat') as model:
+            say('Can you suggest two things for breakfast under ₹100?')
+        assert model.value.ok,model.value.status
+        assert model.value.json()['call']['name']=='suggest'
+        page.wait_for_function("document.querySelector('#chips').textContent.includes('Add both')")
+        assert page.inner_text('#amount')=='₹0'
+        say('add both')
+        assert page.inner_text('#progress')=='2 items'
+        assert 0<int(page.inner_text('#amount')[1:])<=100
+        say('what was my budget')
+        assert '100' in page.inner_text('#prompt')
+        say('checkout')
+        say('confirm order')
+        assert page.inner_text('#reviewTitle')=='Order confirmed'
+        page.click('#edit')
+        assert not page.inner_text('#context')
+        with page.expect_response('**/api/chat') as proposal:
+            type_order('Can I get a couple of loaves of bread?')
+        assert proposal.value.ok and proposal.value.json()['call']['name']=='edit_cart'
+        page.wait_for_function("document.querySelector('#prompt').textContent.includes('2 loaves')")
+        assert page.inner_text('#amount')=='₹0'
+        type_order('yes')
+        assert page.inner_text('#amount')=='₹90'
+        with page.expect_response('**/api/chat') as lookup:
+            type_order('Do you have coffee?')
+        assert lookup.value.ok and lookup.value.json()['call']['name']=='get_catalog'
+        assert len(lookup.value.request.post_data_json['history'])==2
+        page.wait_for_function("document.querySelector('#prompt').textContent.includes('coffee')")
+        assert page.inner_text('#amount')=='₹90'
+        page.click('#aiToggle')
+        assert page.inner_text('#aiToggle')=='AI off'
+        type_order('add two eggs one sugar')
+        assert page.inner_text('#amount')=='₹152'
+        print('Live suggestions, memory, cart proposal, catalogue lookup and AI off passed')
     assert not errors,errors
     print('Browser order, receipt, CSV, voice and Hindi checks passed')
     b.close()

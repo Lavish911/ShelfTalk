@@ -6,6 +6,7 @@ let live=false, testing=false, backup=!Recognition, muted=false, epoch=0
 let recognition, timer, deadline, audio, stream, frame, model, loudness=0
 function interrupt(){
   epoch++
+  if(typeof cancelTurn==='function')cancelTurn()
   clearTimeout(timer)
   clearTimeout(deadline)
   const prior=recognition

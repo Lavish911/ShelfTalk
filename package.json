@@ -1,0 +1,15 @@
+{
+  "name": "shelftalk",
+  "version": "2.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test.js ui.test.js cart-tools.test.js conversation.test.js"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2"
+  }
+}

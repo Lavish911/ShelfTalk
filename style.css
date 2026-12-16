@@ -62,6 +62,12 @@ dialog .line{flex-wrap:wrap;gap:7px}dialog pre{overflow-wrap:anywhere}dialog h2{
 @media(max-width:800px){.grid{grid-template-columns:minmax(0,1fr)}.wrap{max-width:570px}.intro{margin:17px 0}h1{font-size:30px}.visual{height:119px}#orb{height:66px;width:66px;padding:13px}h2{font-size:24px}.row{font-size:14px}.sheet{padding:19px}.line,nav{gap:7px}nav a,button,#status,#sound{font-size:12px;padding:8px}strong{font-size:19px;gap:6px}header i{width:30px;height:30px;border-radius:9px}i svg{width:21px}.switch button{padding:6px 9px}#talk{font-size:14px;padding:13px 18px}small{font-size:10px}.row{grid-template-columns:1.75fr .9fr .74fr .8fr}#chips button{padding:7px 11px}.mode{margin-bottom:8px}.intro #reset{max-width:40%}header{padding:11px 0}#progress{font-size:12px}h3{font-size:21px}}
 @media(max-width:500px){header nav a{display:none}.actions{gap:7px}#testMic{padding:12px}article,dialog{padding:18px}#chips{gap:5px}#chips button{padding:7px 9px}.row small{font-size:9px}.row b{width:30px;margin-right:5px}#status,#sound{padding:7px 9px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.controls{gap:5px}#aiToggle{border-radius:40px;padding:7px 13px;font-size:13px;border-color:#ffffff50;color:#fff;margin-left:auto}
+#aiToggle[aria-pressed=true]{background:#bcf9ed;color:#112b59;border-color:transparent}
+.voice[data-state=thinking] #status:before{background:#ffdc85}
+#context{color:#c4f8ed;font-size:12px;margin:0 0 11px;line-height:1.4}
+#context:empty{display:none}
+@media(max-width:420px){#aiToggle,#sound,#status{padding:6px 8px;font-size:11px;gap:4px}.controls{flex-wrap:wrap}#sound svg{display:none}}
 
 .caption{color:var(--sub);font-size:13px;margin:8px 0 10px}
 .row{grid-template-columns:minmax(130px,1.5fr) .68fr minmax(108px,1.2fr) .75fr;gap:4px}

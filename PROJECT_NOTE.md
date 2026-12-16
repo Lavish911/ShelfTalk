@@ -18,4 +18,6 @@ I’d let kirana shops upload their own products and prices. Right now the demo 
 
 ## Tools I used
 
-I used HTML, CSS, JavaScript, browser speech APIs and optional Whisper Tiny through Transformers.js. I used Node.js and Playwright for testing, Vercel for hosting and OpenAI Codex for help with code, tests and documentation.
+I used JavaScript and Transformers.js to run LiquidAI’s LFM2.5-350M for English suggestions and follow-up questions. It can suggest cart changes, but the app checks quantities and calculates prices. Direct orders work in English and Hindi with AI off.
+
+I used HTML, CSS, browser speech APIs, optional Whisper Tiny, Node.js, Playwright and Vercel. OpenAI Codex helped with code, tests and documentation.

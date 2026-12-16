@@ -1,6 +1,13 @@
 const $=q=>document.querySelector(q)
 const dialog=$('dialog')
 let agent=new Cart(), download
+let session=new ShelfSession(), ai=location.protocol!=='file:'&&!new URLSearchParams(location.search).has('local'), waiting=null
+function cancelTurn(){
+  if(!waiting)return
+  waiting.abort()
+  waiting=null
+  $('#prompt').textContent=agent.prompt()
+}
 const tr=(en,hi)=>agent.hi?hi:en
 const locale=()=>tr('en-IN','hi-IN')
 const tip=s=>$('#tip').textContent=s
@@ -41,19 +48,23 @@ function render(text){
   $('#qty').textContent=count
   $('#chips').replaceChildren()
   const choices=agent.pending?[['Yes','हाँ'],['No','नहीं']]:agent.missed?products.map(([name],i)=>[name,hindiNames[i]]):
+    ai&&session.offer.length?[[session.offer.length===1?'Add it':'Add both','हाँ'],['No thanks','नहीं'],['Total','कुल']]:
     agent.focus>=0?[['1','1'],['2','2'],['4','4'],['Cancel','नहीं']]:
     count?[['Total','कुल'],['Undo','वापस'],['Checkout','ऑर्डर दिखाओ']]:
-      [['4 milk','4 दूध'],['2 bread','2 ब्रेड'],['6 eggs','6 अंडे']]
+      ai?[['Breakfast under ₹100','₹100 में नाश्ता'],['2 bread','2 ब्रेड'],['6 eggs','6 अंडे']]:
+        [['4 milk','4 दूध'],['2 bread','2 ब्रेड'],['6 eggs','6 अंडे']]
   for(const labels of choices){
     const b=document.createElement('button')
     b.textContent=tr(...labels)
-    b.onclick=()=>submit(b.textContent)
+    b.onclick=()=>submit(b.textContent==='Breakfast under ₹100'?'Can you suggest two things for breakfast under ₹100?':b.textContent)
     $('#chips').append(b)
   }
 }
 function status(state){
   $('.voice').dataset.state=state
-  const labels={idle:['Ready','तैयार'],opening:['Connecting','जुड़ रहे हैं'],listen:['Listening','सुन रहे हैं'],speak:['Speaking','बोल रहे हैं'],loading:['Processing','प्रोसेस हो रहा है']}
+  const labels={idle:['Ready','तैयार'],thinking:['Thinking…','सोच रहे हैं…'],opening:['Connecting','जुड़ रहे हैं'],listen:['Listening','सुन रहे हैं'],speak:['Speaking','बोल रहे हैं'],loading:['Processing','प्रोसेस हो रहा है']}
+  $('#aiToggle').textContent=ai?tr('AI on','AI चालू'):tr('AI off','AI बंद')
+  $('#aiToggle').setAttribute('aria-pressed',String(ai))
   $('#status').textContent=tr(...labels[state])
   if(agent.reviewing&&dialog.open)$('#reviewHint').textContent=live?$('#status').textContent+tr(' · Say “confirm order” or “edit cart”.',' · “ऑर्डर पक्का करें” या “कार्ट बदलें” बोलें।'):tr('Check the quantities before confirming.','पक्का करने से पहले मात्रा जाँच लें।')
   $('#action').textContent=live?tr('Pause voice','रोकें'):tr('Start voice order','बोलकर ऑर्डर करें')
@@ -79,11 +90,11 @@ function localize(hi){
   $('input').setAttribute('aria-label',$('input').placeholder)
   $('form button').setAttribute('aria-label',tr('Send','भेजें'))
   status('idle')
-  tip(tr('Try “Add two eggs one sugar” or “two breads”.','बोलें, जैसे “दो अंडे एक चीनी”।'))
+  tip(ai?tr('Try “What can I get for breakfast under ₹100?”','पूछें “₹100 में नाश्ते के लिए क्या मिलेगा?”'):tr('Try “Add two eggs one sugar” or “two breads”.','बोलें, जैसे “दो अंडे एक चीनी”।'))
   render(agent.prompt())
   if(resume){live=true;speak(agent.prompt())}
 }
-function submit(text,low=false,alternatives=[]){
+async function submit(text,low=false,alternatives=[]){
   if(!text.trim())return
   testing=false
   interrupt()
@@ -91,7 +102,28 @@ function submit(text,low=false,alternatives=[]){
   agent.heard=heard
   log(heard)
   tip(heard)
-  const reply=agent.turn(text,low,alternatives)
+  const id=epoch, controller=new AbortController()
+  waiting=controller
+  const slow=setTimeout(()=>{
+    if(waiting===controller)tip(tr('The model is warming up. You can still use the cart.','मॉडल लोड हो रहा है। आप कार्ट इस्तेमाल कर सकते हैं।'))
+  },4500)
+  let result
+  try{
+    result=await session.turn(agent,text,{enabled:ai,low,alternatives,signal:controller.signal,
+      onWait:()=>{
+        status('thinking')
+        $('#prompt').textContent=tr('Let me check…','एक पल…')
+      }})
+  }catch{
+    result={reply:tr('Please check the cart and try again.','कार्ट जाँचें और फिर से बोलें।'),via:'local fallback'}
+  }finally{clearTimeout(slow)}
+  if(!result||epoch!==id||controller.signal.aborted)return
+  waiting=null
+  const {reply,via}=result
+  tip(heard)
+  if(via!=='local')log('↳ '+via)
+  $('#context').textContent=[via==='local fallback'?tr('Using local rules','स्थानीय नियम'):via.startsWith('LFM')?'LFM2.5':null,
+    ai&&session.budget!==null?tr('Budget ₹','बजट ₹')+session.budget:null].filter(Boolean).join(' · ')
   render(reply)
   if(agent.reviewing||agent.done)review()
   else if(dialog.open)dialog.close()
@@ -151,6 +183,14 @@ $('#sound').onclick=()=>{
 }
 $('#hi').onclick=()=>localize(true)
 $('#en').onclick=()=>localize(false)
+$('#aiToggle').onclick=()=>{
+  stop()
+  ai=!ai
+  session=new ShelfSession()
+  $('#context').textContent=''
+  localize(agent.hi)
+  tip(ai?tr('AI can use recent chat and your cart for suggestions.','AI सुझावों के लिए बातचीत और कार्ट इस्तेमाल करेगा।'):tr('AI off. Direct orders still work.','AI बंद है। आप सीधे ऑर्डर कर सकते हैं।'))
+}
 $('form').onsubmit=e=>{e.preventDefault();submit($('input').value);$('input').value=''}
 $('#undo').onclick=()=>submit(tr('undo','वापस'))
 $('#finish').onclick=()=>agent.done?review():submit(tr('checkout','ऑर्डर दिखाओ'))
@@ -161,12 +201,14 @@ $('#reset').onclick=()=>{
 function resetOrder(){
   stop()
   agent=new Cart(agent.hi)
+  session=new ShelfSession()
+  $('#context').textContent=''
   $('#log').replaceChildren()
   $('input').value=''
   localize(agent.hi)
   stop(tr('Start a new order.','नया ऑर्डर शुरू करें।'))
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&(live||testing))stop()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&(live||testing||waiting))stop()})
 window.addEventListener('pagehide',()=>stop())
 localize(false)
 
