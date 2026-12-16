@@ -41,7 +41,8 @@ function proposal(){
   }
 }
 function promptText(text){
-  const initial=agent.q.every(n=>!n)&&!agent.done&&agent.focus<0&&text===agent.prompt()
+  const initial=!agent.pending&&!agent.reviewing&&!agent.done&&agent.focus<0&&
+    !session.offer.length&&agent.q.every(n=>!n)&&text===agent.prompt()
   $('#prompt').textContent=initial?tr('What’s on your list?','आज क्या चाहिए?'):text
   $('#prompt').className=initial?'greeting':text.length>80?'long':''
 }

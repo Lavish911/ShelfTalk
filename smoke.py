@@ -90,6 +90,9 @@ with sync_playwright() as p:
     page.click('#edit')
     assert milk()=='0'
     type_order('give me milk for')
+    assert '4 milk packets' in page.inner_text('#prompt')
+    assert 'yes or no' in page.inner_text('#prompt').lower()
+    assert milk()=='0'
     page.click('#chips button:first-child')
     assert milk()=='4'
     page.click('#hi')
