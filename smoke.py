@@ -35,6 +35,29 @@ with sync_playwright() as p:
     def milk():
         return page.locator('#rows output').first.inner_text()
     page.click('#talk')
+    # Chrome can finalize "add" well before the number or drop a number
+    # while revising the transcript. Exercise the real UI and basket.
+    page.wait_for_function("window.rec && document.querySelector('.voice').dataset.state==='listen'")
+    page.evaluate("""()=>{window.firstMic=rec
+      const fragment=Object.assign([{transcript:'add',confidence:.96}],{isFinal:true})
+      rec.onresult({results:[fragment],resultIndex:0})}""")
+    page.wait_for_timeout(1150)
+    assert page.evaluate("window.rec===window.firstMic")
+    assert milk()=='0'
+    say(['add','two packets of milk'])
+    assert milk()=='2' and page.inner_text('#amount')=='₹64'
+    say('undo')
+    say('milk')
+    say('packets')
+    assert 'missed the number' in page.inner_text('#prompt')
+    assert '2' in page.locator('#chips button').all_inner_texts()
+    assert milk()=='0'
+    say('two packets')
+    assert milk()=='2'
+    say('undo')
+    say('I want two packets of milk')
+    assert milk()=='2'
+    say('undo')
     say('add 2 eggs one sugar')
     assert page.locator('#rows output').all_inner_texts()==['0','0','2','1','0','0']
     say('2 breads')

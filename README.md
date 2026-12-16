@@ -56,6 +56,8 @@ Share the [₹100 breakfast trial](https://shelftalk-stocktake.vercel.app/?trial
 
 ## What testing changed
 
+During testing, Chrome could finalize “add” before “two milk” arrived. The original 850 ms timer ended the turn and ignored the remaining words. A follow-up could also arrive as just “packets”. A single consistent number from earlier recognition candidates can now be read back for confirmation. Missing or conflicting counts keep the item selected and show number buttons. No count is invented. On-device mode also allows a 1.75 second pause before ending a recording.
+
 A friend tried an early version in Chrome on Windows. The microphone sometimes missed speech. A working mic and a working transcription service turned out to be two different things. **Test mic** now shows local signal strength. The browser retries silent turns and offers on-device recognition.
 
 | Problem observed during development | Change |
@@ -114,7 +116,7 @@ The model can also propose a change directly. The browser validates the function
 
 The tab keeps the last six user and assistant exchanges for context, plus the current suggestion and budget. When AI is enabled, a conversational request sends the current text, recent exchanges, cart quantities, suggestion and budget to the chat function. The function receives no microphone audio and does not persist the chat. **Start over**, **New order** or reloading clears the session. Save the receipt first.
 
-Browser mode requests up to five alternatives and waits 850 ms for split final results. For direct quantity edits, recognition confidence between zero and 0.65 prompts a check. With a priced suggestion, a weak “yes” prompts one clarification. An explicit “add both” or a repeated “yes” accepts the offer unless the weak recognition has a conflicting negative alternative. A zero score is treated as unavailable. The controller ignores late callbacks from interrupted turns.
+Browser mode requests up to five alternatives. A complete turn settles after 850 ms. If Chrome finalizes just “add” or “add two”, ShelfTalk waits up to six seconds for another fragment. A short prefix can survive a browser recognition restart within the same turn. Cancelling the turn also clears the prefix. A quantity without a product is a valid answer when the app has already asked how many. For direct quantity edits, recognition confidence between zero and 0.65 prompts a check. With a priced suggestion, a weak “yes” prompts one clarification. An explicit “add both” or a repeated “yes” accepts the offer unless the weak recognition has a conflicting negative alternative. A zero score is treated as unavailable. The controller ignores late callbacks from interrupted turns.
 
 Speech recognition is a separate step. The browser may send audio to its speech provider even with **AI off**. Optional on-device mode downloads Transformers.js 3.8.1 and the quantized Xenova/whisper-tiny model on first use. It processes short audio clips locally. To also keep transcripts out of the chat service, switch **AI off**.
 

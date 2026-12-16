@@ -59,9 +59,32 @@ function alternateItem(s,alternatives){
   }
   return candidates.size===1?[...candidates.values()][0]:null
 }
+// An ASR revision can drop the number but retain "packets". Recover only
+// a single consistent count for the stated product, always as a proposal.
+function missingCount(i,alternatives){
+  const counts=new Set()
+  for(const alt of alternatives){
+    const text=stripRequest(normalize(alt)).replace(/^(?:add|put|ki|कि|जोड़ो) /,'')
+    const core=text.split(' ').filter(w=>!unit.test(w))
+    if(core.some(w=>productId(w)>=0&&productId(w)!==i))return null
+    const digits=core.filter(isNumber)
+    if(digits.length!==1||core.length>2||core.some(w=>!isNumber(w)&&productId(w)!==i))continue
+    const n=numbers.get(digits[0])??Number(digits[0])
+    if(n>0&&n<=99)counts.add(n)
+  }
+  return counts.size===1?[...counts][0]:null
+}
 function quantityPhrase(s,focus,alternatives=[]){
-  const tokens=s.split(' ')
+  // Whisper can split "packets" into "pack its". Repair this only inside
+  // a quantity phrase for a known item, and read it back before committing.
+  const splitPacket=s.match(/^(\S+) pack (?:its|it's)(?: of)?(?: (\S+))?$/)
   let check=false
+  if(splitPacket&&(isNumber(splitPacket[1])||soundsLike.has(splitPacket[1]))&&
+     (splitPacket[2]?productId(splitPacket[2])>=0:focus>=0)){
+    s=s.replace(/pack (?:its|it's)/,'packets')
+    check=true
+  }
+  const tokens=s.split(' ')
   if(tokens.some(w=>isNumber(w)||soundsLike.has(w))){
     const k=tokens.findIndex(w=>breadSound.test(w))
     if(k>=0){tokens[k]='bread';check=true}
@@ -98,7 +121,7 @@ function quantityPhrase(s,focus,alternatives=[]){
   return {tokens,check}
 }
 
-const stripRequest=s=>s.replace(/^(?:please )?(?:(?:can|could|would) you (?:please )?)?(?:give me|give us|i would like to order|i want to order|i want|i need|can i have|can i get|i would like|i'd like|मुझे) /,'').replace(/^please | please$/g,'')
+const stripRequest=s=>s.replace(/^(?:please )?(?:(?:can|could|would) you (?:please )?)?(?:give me|give us|i would like to order|i want to order|i wan|i want|i need|can i have|can i get|i would like|i'd like|मुझे) /,'').replace(/^please | please$/g,'')
 function order(q,hi=false){
   return products.flatMap(([name,size,price],i)=>q[i]>0?
     [[hi?hindiNames[i]:name,hi?hindiSizes[i]:size,q[i],price,q[i]*price]]:[])
@@ -159,6 +182,7 @@ class Cart {
   // Parse one product phrase. A proposal always contains the resulting quantity.
   parse(part,alternatives,allowContext){
     let body=stripRequest(part)
+    if(allowContext&&this.focus>=0)body=body.replace(/^(?:ki|कि) /,'')
     // Final दो can mean “give” when a quantity is already present.
     if(body.endsWith(' दो')&&!/ (?:कर|हटा|जोड़) दो$/.test(body)&&body.slice(0,-3).split(' ').some(w=>numbers.has(w)||/^\d+$/.test(w)))body=body.slice(0,-3)
     const set=/^(?:actually |sorry |no )?(?:make|set|change|update|correct|i meant|actually|बदलो|बदलें)\b/.test(body)||/^(?:actually|sorry|बदलो|बदलें|इसे|उसको) | (?:कर दो|करो|कर दें)$/.test(body)
@@ -182,7 +206,13 @@ class Cart {
     const i=ids[0]??(allowContext?(this.focus>=0?this.focus:(set||more||remove?this.last:-1)):-1)
     if(i<0)return null
     if(!values.length&&tokens.some(w=>w==='a'||w==='an'))values.push(1)
-    if(!values.length&&!remove)return ids.length?{ask:i}:null
+    if(!values.length&&!remove){
+      const justUnits=tokens.length&&tokens.every(w=>/^(?:packets?|packs?|bags?|units?|bottles?|loaves|पैकेट|पैकेट्स|बैग)$/.test(w))
+      if(!ids.length&&!justUnits)return null
+      const guessed=missingCount(i,alternatives)
+      if(guessed&&this.q[i]+guessed<=99)return {i,next:this.q[i]+guessed,check:true}
+      return {ask:i,missing:!!justUnits}
+    }
     const n=values[0]
     if(n>99)return {limit:true}
     if(remove&&n!==undefined&&n>this.q[i])return {excess:i}
@@ -240,7 +270,12 @@ class Cart {
       const x=this.parse(part,parts.length===1?alternatives:[],parts.length===1)
       if(x?.limit)return range
       if(x?.excess!==undefined)return t('Only '+this.q[x.excess]+' in your cart.','कार्ट में सिर्फ '+this.q[x.excess]+' हैं।')
-      if(x?.ask!==undefined&&parts.length===1){this.focus=x.ask;return this.prompt()}
+      if(x?.ask!==undefined&&parts.length===1){
+        this.focus=x.ask
+        if(x.missing)return t('I missed the number for '+this.name(x.ask)+'. Say just the number or tap it below.',
+          this.name(x.ask)+' की मात्रा सुनाई नहीं दी। सिर्फ़ संख्या बोलें या नीचे चुनें।')
+        return this.prompt()
+      }
       if(!x||x.ask!==undefined||ids.includes(x.i)){
         const alt=parts.length===1&&alternateItem(s,alternatives)
         if(alt&&this.q[alt.i]+alt.n<=99){

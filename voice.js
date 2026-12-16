@@ -48,14 +48,59 @@ function micError(code){
   }
 }
 function showTranscript(){
-  return typeof agent!=='undefined'&&agent.heard&&(agent.missed||agent.pending||
+  return typeof agent!=='undefined'&&agent.heard&&(agent.missed||agent.pending||agent.focus>=0||
     typeof session!=='undefined'&&(session.offer.length||session.justAdded))
 }
-function listen(id,attempt=0){
+// A recognizer's "final" applies to a fragment, not always a whole order.
+// Use the same number words as the cart, including Hindi and homophones.
+function speechPrefix(text){
+  const words=normalize(text).replace(/[,।.!?]+$/,'').replace(/^(?:please )?(?:(?:can|could|would) you (?:please )?)?/,'')
+  const command=words.match(/^(add|put|give me|i need|i wan|i want|i would like|can i get|जोड़ो|मुझे)(?: |$)/)
+  const rest=words.slice(command?.[0].length||0)
+  if(command&&!rest)return 'action'
+  // A short number is a complete answer to "How many?" or a one-item offer.
+  if(typeof agent!=='undefined'&&agent.focus>=0)return ''
+  if(!command&&typeof session!=='undefined'&&session.offer.length===1)return ''
+  const [qty,...tail]=rest.split(' ')
+  if((isNumber(qty)||soundsLike.has(qty))&&tail.every(w=>unit.test(w)))return 'quantity'
+  return ''
+}
+function joinSpeech(previous,next){
+  const a=previous.trim(),b=next.trim()
+  if(!a||!b)return a||b
+  if(!speechPrefix(a))return a+' '+b
+  // A repeated full request supersedes the short fragment. Don't attach a
+  // stale count to another command, a cancellation, or a different number.
+  if(/^(?:(?:please )?(?:add|put|give me|i want|i need|can i get|remove|cancel|undo|no|stop|checkout|जोड़ो|मुझे|नहीं|वापस))(?:\s|[,.!?।]|$)/i.test(b))return b
+  const leading=normalize(b.split(/\s+/)[0])
+  if(speechPrefix(a)==='quantity'&&(isNumber(leading)||soundsLike.has(leading)))return b
+  return a.replace(/[,।.!?]+$/,'')+' '+b
+}
+function speechText(text){
+  // Some engines include punctuation between "Add." and "Two milk."
+  return text.trim().replace(/^(add|put|give me|i want|i need|मुझे|जोड़ो)[,.!?।]+\s*/i,'$1 ')
+    .replace(/^(add|put|give me|i want|i need|मुझे|जोड़ो)\s+([^\s,.!?।]+)[,.!?।]+\s+(?=[^\d])/i,
+      (full,action,qty)=>isNumber(normalize(qty))||soundsLike.has(qty.toLowerCase())?action+' '+qty+' ':full)
+}
+function progressHint(words){
+  const needsProduct=speechPrefix(words)==='quantity'
+  return '“'+words+'” · '+(needsProduct?tr('Listening for the item…','सामान का नाम बोलें…'):
+    tr('Listening for the quantity and item…','मात्रा और सामान बोलें…'))
+}
+function incompleteOrder(words){
+  stop(tr('I only heard “'+words+'”. Start again and say the quantity and item together, like “two milk”.',
+    'सिर्फ़ “'+words+'” सुनाई दिया। फिर शुरू करें और “दो दूध” जैसा बोलें।'))
+  const help=$('#voiceHelp')
+  if(help&&Recognition&&!backup){
+    help.hidden=false
+    help.textContent=tr('Try on-device voice','डिवाइस मोड आज़माएँ')
+  }
+}
+function listen(id,attempt=0,carry=null){
   if(!live||id!==epoch)return
   if(backup)return localListen(id)
   status('opening')
-  tip(tr('Opening microphone…','माइक चालू हो रहा है…'))
+  tip(carry?progressHint(carry.words):tr('Opening microphone…','माइक चालू हो रहा है…'))
   let rec
   try{rec=recognition=new Recognition()}catch{return micError('service-not-allowed')}
   rec.lang=locale()
@@ -64,49 +109,86 @@ function listen(id,attempt=0){
   rec.maxAlternatives=5
   const current=()=>id===epoch&&recognition===rec
   let words='',uncertain=false,final=false,alternatives=[]
-  function finish(){
+  const heardCounts=new Set()
+  let previousFragment=null
+  function finish(ended=false){
     if(!current())return
-    if(words&&final)return submit(words,uncertain,alternatives)
+    if(words&&final&&!speechPrefix(words)){
+      // Only final words can be submitted. Prior counts are evidence for
+      // missingCount, and cannot independently change any quantity.
+      const possible=words.split(/\s+/).some(w=>isNumber(normalize(w)))?[]:[...heardCounts]
+      return submit(words,uncertain,[...alternatives,...possible])
+    }
+    // Only carry finalized prefixes. Interim quantities never reach the cart.
+    const prefix=words&&final&&speechPrefix(words)?{words,uncertain}:carry
     recognition=null
     clearTimeout(timer)
     clearTimeout(deadline)
     rec.abort()
+    if(prefix){
+      if(!ended||attempt>=2)return incompleteOrder(prefix.words)
+      // Resume immediately when Chrome closes a recognition session mid-order.
+      return listen(id,attempt+1,prefix)
+    }
     if(attempt>=2)return micError('no-speech')
     status('opening')
     tip(tr('No complete answer yet. Listening again…','पूरा जवाब नहीं मिला। फिर से सुन रहे हैं…'))
     timer=setTimeout(()=>listen(id,attempt+1),350)
   }
-  rec.onstart=()=>{
+  function ready(){
     if(!current())return
     status('listen')
-    tip(showTranscript()?agent.heard:
+    tip(carry?progressHint(carry.words):showTranscript()?agent.heard:
       attempt?tr('Try again. Say an item and quantity.','फिर बोलें। सामान और मात्रा बताएँ।'):tr('Speak now. Your words will appear here.','अब बोलें। आपके शब्द यहाँ दिखेंगे।'))
+    clearTimeout(deadline)
+    deadline=setTimeout(finish,carry?6000:12000)
+  }
+  // Chrome can report start before the audio input is actually available.
+  if('onaudiostart' in rec)rec.onaudiostart=ready
+  else rec.onstart=ready
+  rec.onspeechstart=()=>{
+    if(!current())return
+    clearTimeout(timer)
     clearTimeout(deadline)
     deadline=setTimeout(finish,12000)
   }
   rec.onresult=e=>{
     if(!current())return
     const parts=Array.from(e.results)
-    words=parts.map(p=>p[0].transcript.trim()).join(' ').trim()
+    // Some speech providers emit only the new segment instead of a running
+    // list. Retain a preceding incomplete final fragment in that case.
+    const single=parts.length===1&&final&&speechPrefix(words)
+    if(single)previousFragment={words,uncertain}
+    if(parts.length>1)previousFragment=null
+    const prior=previousFragment?.words||carry?.words||''
+    const combine=segments=>speechText(segments.reduce(joinSpeech,prior))
+    words=combine(parts.map(p=>p[0].transcript))
     alternatives=parts.flatMap((part,i)=>Array.from(part).slice(1,5).map(alt=>
-      parts.map((p,j)=>(j===i?alt:p[0]).transcript.trim()).join(' ')))
-    uncertain=parts.some(p=>p[0].confidence>0&&p[0].confidence<.65)
+      combine(parts.map((p,j)=>(j===i?alt:p[0]).transcript))))
+    uncertain=!!carry?.uncertain||!!previousFragment?.uncertain||parts.some(p=>p[0].confidence>0&&p[0].confidence<.65)
     final=parts.length>0&&parts.every(p=>p.isFinal)
-    tip('“'+words+'”')
+    if(words.split(/\s+/).some(w=>isNumber(normalize(w)))&&heardCounts.size<12)
+      heardCounts.add(words)
+    const waitingForMore=final&&speechPrefix(words)
+    tip(waitingForMore?progressHint(words):'“'+words+'”')
     clearTimeout(timer)
-    // Allow Chrome to split a product and quantity across two final segments.
-    if(final&&words)timer=setTimeout(finish,850)
+    clearTimeout(deadline)
+    // Keep listening on incomplete requests. The inactivity deadline moves
+    // when the speaker adds a fragment, even near the old 12-second limit.
+    deadline=setTimeout(finish,waitingForMore?6000:12000)
+    if(final&&words&&!waitingForMore)timer=setTimeout(finish,850)
   }
-  rec.onend=finish
+  rec.onend=()=>finish(true)
   rec.onerror=e=>{
     if(!current())return
-    if(e.error==='no-speech'||e.error==='aborted')return finish()
+    if(e.error==='no-speech'||e.error==='aborted')return finish(true)
     if(e.error==='network'&&attempt===0){
       recognition=null
       clearTimeout(deadline)
       clearTimeout(timer)
       tip(tr('Reconnecting to speech recognition…','फिर से जुड़ रहे हैं…'))
-      timer=setTimeout(()=>listen(id,1),600)
+      const prefix=final&&speechPrefix(words)?{words,uncertain}:null
+      timer=setTimeout(()=>listen(id,1,prefix),600)
     }else micError(e.error)
   }
   deadline=setTimeout(finish,15000)
@@ -118,6 +200,8 @@ function speak(text){
     if(id!==epoch)return
     clearTimeout(timer)
     if(agent.done)return stop(tr('Demo order confirmed.','डेमो ऑर्डर पक्का हो गया।'))
+    // Quantity answers are often a single syllable. Reopen immediately.
+    if(agent.focus>=0)return listen(id)
     timer=setTimeout(()=>listen(id),180)
   }
   if(muted||!synth||typeof SpeechSynthesisUtterance==='undefined'){
@@ -188,7 +272,7 @@ async function capture(id,diagnostic){
       if(diagnostic&&now-started>5500){
         return stop(peak>.006?tr('✓ Mic signal detected. Start voice or try on-device mode.','✓ माइक काम कर रहा है। ऑर्डर शुरू करें।'):tr('Very little sound. Check mute and Windows → Sound → Input.','बहुत कम आवाज़ मिली। Windows की साउंड सेटिंग में माइक जाँचें।'))
       }
-      if(!diagnostic&&(now-started>9000||(voiced>=4&&now-lastSound>1050))){
+      if(!diagnostic&&(now-started>9000||(voiced>=4&&now-lastSound>1750))){
         if(peak<=.006)return micError('no-speech')
         recorder.stop()
         releaseMic()
@@ -226,8 +310,9 @@ async function transcribe(id,blob){
     if(epoch!==id)return
     const result=await model(buf.getChannelData(0),{language:agent.hi?'hindi':'english',task:'transcribe',max_new_tokens:32})
     if(epoch!==id)return
-    const words=result.text.trim()
+    const words=speechText(result.text)
     if(!words)return micError('no-speech')
+    if(speechPrefix(words))return incompleteOrder(words)
     submit(words)
   }catch{if(id===epoch)stop(tr('Could not read this recording. Try browser voice.','आवाज़ समझ नहीं आई। ब्राउज़र मोड चुनें।'))}
 }

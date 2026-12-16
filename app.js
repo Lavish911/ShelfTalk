@@ -89,7 +89,7 @@ function render(text){
   const unitNames=['milk packets','loaves of bread','eggs','bags of sugar','bags of rice','packs of tea']
   const choices=agent.pending?[['Yes','हाँ'],['No','नहीं']]:agent.missed?products.map(([name],i)=>[name,hindiNames[i]]):
     ai&&session.offer.length?[[session.offer.length===1?'Add it':'Add both','हाँ'],['No thanks','नहीं']]:
-    agent.focus>=0?[['1','1'],['2','2'],['4','4'],['Cancel','नहीं']]:
+    agent.focus>=0?[['1','1'],['2','2'],['3','3'],['4','4'],['6','6'],['Cancel','नहीं']]:
     ai&&count&&affordable!==undefined?[['How many more '+unitNames[affordable]+' can I afford?','कितने '+hindiNames[affordable]+' ले सकता हूँ?'],['Checkout','ऑर्डर दिखाओ']]:
     count?[['Total','कुल'],['Undo','वापस'],['Checkout','ऑर्डर दिखाओ']]:
       ai?[['Breakfast under ₹100','₹100 में नाश्ता'],['2 milk','2 दूध'],['6 eggs','6 अंडे']]:
@@ -121,7 +121,8 @@ function status(state){
   $('#testMic').textContent=testing?tr('End test','जाँच रोकें'):tr('Test mic','माइक जाँचें')
   $('#mode').textContent=backup?tr('Use browser voice','ब्राउज़र मोड चुनें'):tr('Use on-device voice','डिवाइस मोड चुनें')
   $('#mode').hidden=!Recognition
-  $('#voiceHelp').hidden=true
+  $('#voiceHelp').hidden=!(agent.focus>=0&&!agent.pending&&!backup&&Recognition&&['idle','listen'].includes(state))
+  if(!$('#voiceHelp').hidden)$('#voiceHelp').textContent=tr('Missing numbers? Try on-device voice (60 MB)','संख्या नहीं सुनी? डिवाइस मोड आज़माएँ (60 MB)')
   $('#orb').setAttribute('aria-pressed',String(live))
   $('#talk').setAttribute('aria-pressed',String(live))
   $('#backupInfo').hidden=!backup
@@ -274,7 +275,11 @@ function resetOrder(){
   localize(agent.hi)
   closeMenu()
 }
-$('#voiceHelp').onclick=()=>$('#mode').click()
+$('#voiceHelp').onclick=()=>{
+  const resume=live
+  $('#mode').click()
+  if(resume)$('#talk').click()
+}
 $('#budgetButton').onclick=()=>{
   const options=$('#budgetOptions')
   options.hidden=!options.hidden
