@@ -65,7 +65,7 @@
     preferences(s){
       if(/no budget|no limit|forget (?:my |the )?budget/.test(s))this.budget=null
       s=s.replace(/\b(?:one |a )?hundred\b/g,'100').replace(/\bfifty\b/g,'50').replace(/[०-९]/g,d=>d.charCodeAt(0)-2406)
-      const budget=s.match(/(?:under|within|budget(?: is| of)?|up to|less than|only have|below|spend|max|₹|rs\.?)\s*(?:₹|rs\.?|inr)?\s*(\d{1,5})\b/i)||s.match(/(\d{1,5})\s*(?:rupees|रुपये|रुपए)/)
+      const budget=s.match(/(?:under|within|(?:बजट|budget)(?: is| of| to)?|up to|less than|only have|below|spend|max|₹|rs\.?)\s*(?:₹|rs\.?|inr)?\s*(\d{1,5})\b/i)||s.match(/(\d{1,5})\s*(?:rupees|रुपये|रुपए)/)
       if(budget)this.budget=Number(budget[1])
       if(/^(?:no restrictions|reset preferences|forget my preferences)$/.test(s))this.excluded.clear()
       if(/\b(?:vegan|dairy.free)\b/.test(s))this.excluded.add('milk')
@@ -73,6 +73,62 @@
       const avoid=s.match(/(?:\b(?:without|avoid|no|skip|exclude|don't (?:eat|want|like)|allergic to)\s+)(.+)/)
       if(avoid)for(const p of named(avoid[1]))this.excluded.add(p)
       if(/\b(?:breakfast|lunch|dinner|drink|snack)\b|नाश्त/.test(s))this.topic=s.match(/\b(?:breakfast|lunch|dinner|drink|snack)\b|नाश्त/)[0]
+    }
+    // Prices and quantities come from the same cart tools used for checkout.
+    // The model never estimates what fits into a budget.
+    budgetTurn(cart,s,run,enabled){
+      const t=cart.t.bind(cart)
+      const product=named(s)
+      const clear=/^(?:clear (?:my )?budget|no budget|forget (?:my )?budget|no limit|बजट हटाओ)$/.test(s)
+      const set=/^(?:(?:set |change )?(?:my |the )?budget(?: is| of| to)?|मेरा बजट|बजट)\s*(?:₹|rs\.?|inr)?\s*(?:[\d०-९]{1,5}|(?:one |a )?hundred|fifty)(?: rupees| रुपये| है)?$/.test(s)
+      const left=/\b(?:how much|what|how many rupees).*(?:left|remaining|still spend|budget remains)|कितन.*(?:बच|बाकी)/.test(s)
+      const capacity=product.length===1&&(/\bhow many\b.*(?:afford|can i (?:still )?(?:get|buy|add|fit)|fit)|कितन.*(?:ले|खरीद|आए|जोड़)/.test(s))
+      if(!clear&&!set&&!left&&!capacity)return null
+      const spent=run('get_cart').cart.total
+      if(clear||set){
+        this.offer=[]
+        cart.focus=-1
+        this.budget=null
+        if(clear)return t('Budget cleared. Your basket is unchanged.','बजट हट गया। कार्ट में बदलाव नहीं हुआ।')
+        this.preferences(s)
+      }else if(capacity&&/₹|\d+ (?:rupees|रुपये)|under|within/.test(s))this.preferences(s)
+      if(this.budget===null)return t('What’s your budget? Say “set my budget to 100”.','आपका बजट कितना है? बोलें “बजट 100”।')
+      const room=this.budget-spent
+      if(room<0)return t('You’re ₹'+(-room)+' over budget. Say undo to reverse the last change.','बजट से ₹'+(-room)+' ज़्यादा है। बदलाव हटाने के लिए वापस बोलें।')
+      if(!capacity)return t('₹'+room+' left of ₹'+this.budget+'.','₹'+this.budget+' में से ₹'+room+' बचे हैं।')
+      this.offer=[]
+      cart.focus=-1
+      const p=product[0],i=keys.indexOf(p)
+      const price=run('get_catalog').catalog[i].price
+      const n=Math.min(99-cart.q[i],Math.floor(room/price))
+      if(!n)return cart.q[i]===99?t('That item is at the 99 unit limit.','इस सामान की सीमा 99 है।'):
+        t('You have ₹'+room+' left. One more would cost ₹'+price+'.','₹'+room+' बचे हैं। एक की कीमत ₹'+price+' है।')
+      this.subject=p
+      if(enabled){this.offer=[p];this.offerQty=n}
+      const amount=price*n
+      return t('You can add '+cart.line(i,n)+' for ₹'+amount+' and have ₹'+(room-amount)+' left.',
+        cart.line(i,n)+' ₹'+amount+' में ले सकते हैं। ₹'+(room-amount)+' बचेंगे।')+
+        (enabled?t(' Shall I add '+n+'?',' जोड़ूँ?'):'')
+    }
+    // A swap revises the displayed pair, never an already accepted order.
+    swap(cart,s,run){
+      if(this.offer.length!==2)return null
+      const match=s.match(/^(?:please )?(?:swap|replace|change|switch) (.+?) (?:for|with|to) (.+)$/)||s.match(/^(.+?) की जगह (.+?)(?: कर दो| दो)?$/)
+      if(!match)return null
+      const t=cart.t.bind(cart)
+      const [old,next]=match.slice(1).map(part=>named(part))
+      const index=this.offer.indexOf(old[0]),p=next[0]
+      if(old.length!==1||next.length!==1||index<0||this.offer.includes(p)||this.excluded.has(p)||unknown.test(s))
+        return t('I can’t make that swap. The original suggestion is still here.','यह बदलाव नहीं हो सका। पिछला सुझाव अभी भी है।')
+      const pair=this.offer.slice()
+      pair[index]=p
+      const catalog=run('get_catalog').catalog
+      const cost=pair.reduce((sum,key)=>sum+catalog[keys.indexOf(key)].price,0)
+      if(this.budget!==null&&cost+run('get_cart').cart.total>this.budget)
+        return t('That pair costs ₹'+cost+' and would go over budget. I kept the previous suggestion.','इस जोड़ी की कीमत ₹'+cost+' है। बजट से ज़्यादा होने पर पिछला सुझाव रखा है।')
+      this.offer=pair
+      const list=pair.map(key=>cart.line(keys.indexOf(key),1)).join(t(' and ',' और '))
+      return t(list+' for ₹'+cost+'. Shall I add both?',list+' कुल ₹'+cost+' में। दोनों जोड़ूँ?')
     }
     suggest(cart,s,items,catalog){
       const t=cart.t.bind(cart)
@@ -82,7 +138,7 @@
       const choices=[...new Set([...items,...defaults])].filter(p=>validId(p)&&!this.excluded.has(p)
         &&(!beverage||['milk','tea'].includes(p))&&(!meal||!['sugar','rice'].includes(p)))
       const price=p=>catalog[keys.indexOf(p)].price
-      const limit=this.budget??Infinity
+      const limit=(this.budget??Infinity)-tools.run(cart,'get_cart',{}).cart.total
       let best=[]
       for(const a of choices){
         if(price(a)>limit)continue
@@ -92,7 +148,7 @@
       }
       this.offerQty=1
       this.offer=best
-      if(!best.length)return t('I can’t fit those preferences into this selection. Would you like to change the budget or preferences?','इस बजट और पसंद में कुछ नहीं मिला। क्या आप बजट बदलना चाहेंगे?')
+      if(!best.length)return t('Nothing else fits this budget and your preferences. Try changing the budget or removing an item.','इस बजट और पसंद में कुछ नहीं मिला। क्या आप बजट बदलना चाहेंगे?')
       const list=best.map(p=>cart.line(keys.indexOf(p),1)).join(t(' and ',' और '))
       const sum=best.reduce((n,p)=>n+price(p),0)
       const question=best.length===2?t('Shall I add both?','दोनों जोड़ूँ?'):t('Shall I add it?','इसे जोड़ूँ?')
@@ -102,7 +158,13 @@
       const s=clearText(text),t=cart.t.bind(cart)
       const before=cart.q
       const finish=(reply,via='local')=>{
-        if(before!==cart.q)this.subject=keys[cart.last]||''
+        if(before!==cart.q){
+          this.subject=keys[cart.last]||''
+          if(this.budget!==null){
+            const excess=tools.run(cart,'get_cart',{}).cart.total-this.budget
+            if(excess>0)reply=t('₹'+excess+' over budget. ','बजट से ₹'+excess+' ज़्यादा। ')+reply
+          }
+        }
         if(before!==cart.q||cart.pending||cart.reviewing||cart.done)this.offer=[]
         if(enabled)this.remember(text,reply)
         return {reply,via}
@@ -111,7 +173,17 @@
       // Checkout always requires the separate, explicit checkout command.
       const repeat=this.justAdded
       this.justAdded=false
-      if(cart.done||cart.reviewing||!enabled)return finish(local())
+      if(cart.done||cart.reviewing)return finish(local())
+      const run=(name,args={},sensitive=low)=>tools.run(cart,name,args,{low:sensitive})
+      if(!cart.pending){
+        const budgetReply=this.budgetTurn(cart,s,run,enabled)
+        if(budgetReply){cart.missed=false;return finish(budgetReply,'budget · get_cart')}
+      }
+      if(!enabled)return finish(local())
+      if(!cart.pending){
+        const swapReply=this.swap(cart,s,run)
+        if(swapReply)return finish(swapReply,'memory · get_catalog')
+      }
       const answer=confirmation(s)
       const conflict=low&&alternatives.some(a=>confirmation(a)==='no'||/\b(?:don't|not|cancel|stop|no)\b|नहीं/i.test(a))
       if(cart.pending){
@@ -127,8 +199,9 @@
         this.justAdded=true
         return finish(t('Already added. ','पहले ही जोड़ दिया है। ')+cart.summary(),'memory')
       }
-      const run=(name,args={},sensitive=low)=>tools.run(cart,name,args,{low:sensitive})
       const edit=(changes,guard=low)=>run('edit_cart',{changes},guard).message
+      if(this.offer.length===1&&this.offerQty>1&&/^(?:add (?:them|those) all|all of them|add all of them)$/.test(s))
+        return finish(edit([{product:this.offer[0],operation:'add',quantity:this.offerQty}]),'memory · edit_cart')
       if(this.offer.length===1&&/^(?:(?:yes[, ]+)?(?:i'll take |give me |add |make it )?)(?:[0-9]{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)(?: of (?:them|those))?(?: please)?$/.test(s)){
         const quantity=s.match(/\d+|one|two|three|four|five|six|seven|eight|nine|ten/)[0]
         const action=/make it/.test(s)?'set':'add'

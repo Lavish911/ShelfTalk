@@ -1,50 +1,170 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ShelfTalk · Voice ordering</title><link rel="stylesheet" href="style.css"></head>
+<meta name="theme-color" content="#fbf8ef"><title>ShelfTalk · Voice ordering</title><link rel="stylesheet" href="style.css"></head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></symbol>
-<symbol id="bag" viewBox="0 0 24 24"><path d="M4 7h16l1 14H3zM8 10V6a4 4 0 0 1 8 0v4"/></symbol>
-<symbol id="check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
-<symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9zM16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
+<svg class="library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="loaf" viewBox="0 0 64 64">
+ <g stroke="#754521" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+ <path d="M8 39Q4 32 9 26L32 13C44 6 62 18 58 30L57 43 33 55 9 50Z" fill="#df883a"/>
+ <path d="M32 39 57 25 56 42 32 54Z" fill="#c56d32" stroke="none"/>
+ <path d="M8 37C-1 23 20 15 31 27Q40 33 34 41L33 55 8 50Z" fill="#fff0bd"/>
+ <path d="M12 35C6 23 26 22 31 34Q32 37 30 40L29 50 12 47Z" fill="#ffe19d" stroke="none"/>
+ <path d="M25 18Q34 18 38 25M34 14Q43 15 47 22" stroke-width="3.5" stroke="#ffe098" fill="none"/>
+ <path d="M40 44 52 38" stroke="#a8592f"/><path d="M16 32l1 0M23 40l1 0M14 42l1 0" stroke="#e6aa56"/>
+ </g></symbol>
+<symbol id="dairy" viewBox="0 0 64 64"><g stroke="#224763" stroke-width="2" stroke-linejoin="round">
+ <path fill="#fffdf3" d="M13 20 20 10V5H41V10L50 20V55H13Z"/>
+ <path fill="#8bcdf2" d="M13 20 20 10H41L34 20Z"/>
+ <path fill="#539bc6" d="M34 20 41 10 50 20V55H34Z"/>
+ <path fill="#a4e1ff" d="M13 44Q18 40 24 45T34 44V55H13Z" stroke="none"/>
+ <path d="M13 42V55H34V42M38 26H46M38 31H46" fill="none"/>
+ <path d="M24 25Q14 36 24 38Q33 36 24 25" fill="#559fc9" stroke="none"/>
+ <path d="M20 7H40" stroke="#a4e1ff"/>
+ </g></symbol>
+<symbol id="pair" viewBox="0 0 64 64"><g stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+ <path stroke="#7b4121" fill="#d8884a" d="M30 34C30 20 40 8 46 11S60 29 56 42C51 57 29 50 30 34Z"/>
+ <path stroke="#773e25" fill="#ffcb91" d="M8 42C4 30 14 12 21 13S39 31 36 44C33 59 12 59 8 42Z"/>
+ <path d="M13 32Q15 24 20 21M46 17Q50 21 51 26" fill="none" stroke="#ffead1" stroke-width="3"/>
+ <path d="M27 40h.1m-4 5h.1m6 1h.1M44 35h.1m4-5h.1" stroke="#ad622e"/>
+ </g></symbol>
+<symbol id="sweet" viewBox="0 0 64 64"><g stroke="#914839" stroke-width="2" stroke-linejoin="round">
+ <path d="M16 6H48L46 14Q55 30 53 47L55 56H9L12 48Q9 27 18 14Z" fill="#ff9189"/>
+ <path d="M16 12H48M12 49H52M18 6V9M24 6V9M30 6V9M36 6V9M42 6V9"/>
+ <path d="M42 16Q49 30 47 46" fill="none" stroke="#f57469" stroke-width="4"/>
+ <circle cx="30" cy="31" r="14" fill="#fff3d1" stroke="none"/>
+ <path fill="#fff" d="M21 28 30 24 39 28V36L30 40 21 36Z"/><path fill="#ffc3bc" d="M30 32 39 28V36L30 40Z"/><path fill="none" d="M21 28 30 32"/>
+ </g></symbol>
+<symbol id="grain" viewBox="0 0 64 64"><g stroke="#79572d" stroke-width="2" stroke-linejoin="round">
+ <path fill="#e3b771" d="M11 7H52L49 15Q56 29 52 47L55 56H8L12 48Q7 33 15 15Z"/>
+ <path d="M15 14H49M11 50H52M17 10H46" stroke-dasharray="3 2"/>
+ <path fill="#fff6da" d="M17 23Q32 18 46 23V43Q32 47 17 43Z" stroke="none"/>
+ <g fill="#65864f" stroke="#376344" stroke-width="1.4"><path d="M30 42 35 23"/><path d="M32 34Q22 33 24 26Q32 28 32 34M31 39Q32 31 40 31Q39 38 31 39M33 30Q42 29 40 23Q34 24 33 30"/></g>
+ </g></symbol>
+<symbol id="chai" viewBox="0 0 64 64"><g stroke="#1d503b" stroke-width="2" stroke-linejoin="round">
+ <path fill="#328662" d="M12 13H51V51C51 58 12 58 12 51Z"/>
+ <path fill="#87b991" d="M13 22Q32 26 50 22V44Q31 48 13 44Z" stroke="none"/>
+ <path d="M11 11V17C11 23 52 23 52 17V11Z" fill="#cc8541"/>
+ <ellipse cx="31.5" cy="11" rx="20.5" ry="5.3" fill="#ffcb6f"/>
+ <path d="M22 31H38Q38 43 30 43T22 31M38 33Q46 31 41 37L37 38" fill="#ffeacc"/>
+ <path d="M31 28Q33 25 31 24M26 29Q28 27 26 26" fill="none" stroke="#fff5da"/>
+ </g></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+<symbol id="i-bag" viewBox="0 0 24 24"><path d="M3 9h18l-2 11H5L3 9Zm3 0 4-6m8 6-4-6m-6 10v3m4-3v3m4-3v3"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M4 11h10a6 6 0 0 1 6 6v2"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M5 6l14-1-1 14"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm6 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><path d="M8 5a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0ZM5 10v1a7 7 0 0 0 14 0v-1m-7 8v4m-3 0h6"/></symbol>
+<symbol id="i-volume" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+<symbol id="i-silent" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 9l6 6m-6 0 6-6"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5v14M17 5v14"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4h14q3 0 3 3v8q0 3-3 3h-8l-6 4v-4q-3 0-3-3V7q0-3 3-3Zm2 7h.2m4.8 0h.2m4.8 0h.2"/></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24"><path d="M20 9V6H4L16 2v4M4 6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16v-4m2-6h-6a3 3 0 0 0 0 6h6Z"/></symbol>
+<symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 10v4m5-8v12m4-15v18m4-14v10m5-7v4"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12m0-12L6 18"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
 </defs></svg>
-<header><div class="line wrap"><strong><i><svg viewBox="0 0 28 28"><path d="M4 11v6m5-10v14m5-18v22m5-18v14m5-10v6"/></svg></i>ShelfTalk</strong>
-<nav><a href="guide.html" target="_blank" rel="noopener" data-en="Quick guide ↗" data-hi="गाइड ↗"></a>
-<div class="switch"><button id="en" lang="en">English</button><button id="hi" lang="hi">हिन्दी</button></div></nav></div></header>
+<div class="awning" aria-hidden="true"></div>
+<header class="wrap line">
+ <div class="brand"><i><svg aria-hidden="true" class="icon "><use href="#i-wave"/></svg></i>ShelfTalk</div>
+ <nav>
+  <a class="guide" href="guide.html" target="_blank" rel="noopener"><svg aria-hidden="true" class="icon "><use href="#i-book"/></svg><span data-en="Quick guide" data-hi="गाइड">Quick guide</span></a>
+  <div class="switch"><button id="en" lang="en">English</button><button id="hi" lang="hi">हिन्दी</button></div>
+  <details class="prefs"><summary aria-label="Settings"><svg aria-hidden="true" class="icon "><use href="#i-gear"/></svg></summary>
+   <div class="menu"><strong><span data-en="Voice settings" data-hi="आवाज़ की सेटिंग">Voice settings</span></strong><button id="aiToggle" aria-pressed="true">AI on</button>
+    <button id="mode"></button>
+    <p><span data-en="AI uses your recent text and cart. Browser speech can process audio online." data-hi="AI हाल की बातचीत और कार्ट इस्तेमाल करता है। ब्राउज़र आवाज़ ऑनलाइन समझ सकता है।">AI uses your recent text and cart. Browser speech can process audio online.</span></p>
+    <a href="guide.html" target="_blank" rel="noopener"><span data-en="Quick guide ↗" data-hi="गाइड ↗">Quick guide ↗</span></a></div>
+  </details>
+ </nav>
+</header>
 <main class="wrap">
-<div class="line intro"><div><small data-en="DEMO STORE  /  GROCERIES" data-hi="डेमो स्टोर  /  किराना"></small>
-<h1 data-en="Order groceries" data-hi="किराना मँगाएँ"></h1></div>
-<button id="reset">↻ &nbsp;<span data-en="Start over" data-hi="फिर से शुरू करें"></span></button></div>
+<aside id="trial" hidden><span data-en="Try it yourself. Put together breakfast for ₹100 or less, change a quantity, then check the receipt. Use your own words." data-hi="खुद आज़माएँ। ₹100 तक का नाश्ता चुनें, एक मात्रा बदलें और रसीद जाँचें। अपने शब्दों में बोलें।">Try it yourself. Put together breakfast for ₹100 or less, change a quantity, then check the receipt. Use your own words.</span></aside>
 <div class="grid">
 <section class="voice" data-state="idle">
-<div class="line controls"><span id="status" role="status"></span><button id="aiToggle" aria-pressed="true">AI on</button><button id="sound"><svg><use href="#speaker"/></svg><span></span></button></div>
-<div class="visual"><svg viewBox="0 0 520 140" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ink"><stop stop-color="#a9adff"/><stop offset=".28" stop-color="#65faff"/><stop offset=".68" stop-color="#baa7ff"/><stop offset="1" stop-color="#ff99ea"/></linearGradient></defs><g id="waves"></g></svg>
-<button id="orb"><svg><use href="#mic"/></svg></button></div>
-<h2 id="prompt" aria-live="polite"></h2>
-<p id="tip" aria-live="polite"></p>
-<div id="meter" hidden><div id="level"></div></div>
-<div class="actions"><button id="talk"><span id="action"></span></button><button id="testMic" data-en="Test mic" data-hi="माइक जाँचें"></button></div>
-<div class="mode"><button id="mode"></button></div>
-<div id="backupInfo" hidden></div>
-<div id="context" aria-live="polite"></div>
-<form><input aria-label="Type an order or command" maxlength="240" autocomplete="off"><button aria-label="Send"><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button></form>
-<div id="chips"></div></section>
-<section class="sheet">
-<div class="line"><h3 data-en="Your cart" data-hi="आपका कार्ट"></h3><span id="progress"></span></div>
-<p class="caption" data-en="Sample prices · Tap + to add a product" data-hi="डेमो कीमतें · सामान जोड़ने के लिए + दबाएँ"></p>
-<div class="row labels"><small data-en="PRODUCT" data-hi="सामान"></small><small data-en="EACH" data-hi="कीमत"></small><small data-en="QUANTITY" data-hi="मात्रा"></small><small data-en="TOTAL" data-hi="कुल"></small></div>
-<div id="rows"></div>
-<div class="line subtotal"><span data-en="Cart total" data-hi="कुल कीमत"></span><strong id="amount" aria-live="polite"></strong></div>
-<div class="line foot"><button id="undo">↶ <span data-en="Undo" data-hi="वापस"></span></button>
-<button class="primary" id="finish"><svg><use href="#bag"/></svg><span data-en="Review order" data-hi="ऑर्डर देखें"></span> <b id="qty"></b></button></div>
+ <div class="controls line"><span id="status" role="status"></span><button id="sound"><svg aria-hidden="true" class="icon audible"><use href="#i-volume"/></svg><svg aria-hidden="true" class="icon quiet"><use href="#i-silent"/></svg><span></span></button></div>
+ <button id="orb" aria-label="Start voice order">
+  <span class="audioBars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+  <svg class="character" viewBox="0 0 420 210" aria-hidden="true">
+<ellipse cx="210" cy="194" rx="79" ry="6" fill="#c9892a" opacity=".28"/>
+<g class="grocer" stroke="#173c31" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M124 126V96C124-8 296-8 296 96V123" fill="none" stroke-width="12"/>
+ <path d="M124 104V96C124-8 296-8 296 96V104" fill="none" stroke="#457153" stroke-width="5"/>
+ <g transform="rotate(-23 152 83)">
+ <path d="M135 98V36C135-1 175-2 175 36V101Z" fill="#d97d34"/>
+ <path d="M139 87V33Q141 11 156 12Q166 13 166 31V93Z" fill="#f8ad48" stroke="none"/>
+ <path d="M139 39 157 29M139 56 157 46M139 73 157 63" stroke-width="7" stroke="#ffe5a3"/>
+ <path d="M160 21l1 1M163 38l1 1M164 56l0 1M150 21h1" stroke="#955424" stroke-width="2"/>
+ </g>
+ <g transform="rotate(9 223 79)"><use href="#dairy" x="169" y="8" width="106" height="106"/></g>
+ <path d="M244 93C213 64 242 29 254 68Q239 17 272 13Q292 19 270 58Q295 25 306 42Q311 63 268 91" fill="#68a754"/>
+ <path d="M262 79 272 31M258 89 293 51M253 82 240 61" fill="none" stroke="#346443" stroke-width="2.5"/>
+ <path d="M268 100Q245 55 279 64Q316 60 294 101" fill="#fa6647"/>
+ <path d="m277 66-10-7 11 2 4-9 2 10 11-1-9 8Z" fill="#397340" stroke-width="2"/>
+ <path d="M132 84 288 84 278 172Q277 190 258 190H163Q144 190 142 171Z" fill="#165c45"/>
+ <path d="M136 87H274L265 168Q264 182 248 182H151Z" fill="#257755" stroke="none"/>
+ <path d="M131 78H289Q295 78 295 84V91Q295 97 289 97H131Q125 97 125 91V84Q125 78 131 78Z" fill="#3e9567"/>
+ <path d="M136 84H230" stroke="#7bbc87" stroke-width="2.5"/>
+ <g fill="#ffe8a5">
+ <rect x="109" y="106" width="32" height="42" rx="13"/><rect x="279" y="106" width="32" height="42" rx="13"/>
+ </g>
+ <g fill="#fa744a">
+ <rect x="118" y="99" width="27" height="55" rx="12"/><rect x="275" y="99" width="27" height="55" rx="12"/>
+ </g>
+ <path d="M125 110V133M282 110V133" stroke="#ffb993" stroke-width="3.5"/>
+ <g class="eyes" fill="#122f26" stroke="none"><ellipse cx="184" cy="128" rx="6.2" ry="9.6"/><ellipse cx="236" cy="128" rx="6.2" ry="9.6"/>
+ <circle cx="186" cy="124" r="2.3" fill="white"/><circle cx="238" cy="124" r="2.3" fill="white"/></g>
+ <g fill="#ff9e79" stroke="none"><ellipse cx="169" cy="143" rx="8" ry="4"/><ellipse cx="251" cy="143" rx="8" ry="4"/></g>
+ <path class="mouth" d="M197 142Q209 158 223 142" fill="none" stroke-width="4" stroke="#122f26"/>
+ <g class="talking"><path d="M197 141Q207 145 223 141Q221 161 208 159Q199 157 197 141Z" fill="#102f27"/><path d="M202 153Q211 148 217 154Q209 163 202 153" fill="#ff9778" stroke="none"/></g>
+ <path d="M289 151Q284 175 245 167" fill="none" stroke-width="4"/>
+ <rect x="233" y="160" width="19" height="12" rx="6" fill="#183c30"/>
+</g>
+<g class="spark" stroke-width="3" stroke="#24543d" stroke-linecap="round" fill="none">
+ <path d="m86 51 9 8m3-20 5 10m-25 16 13 3M321 159l10 10m-17 0 4 10m11-32 11 5"/>
+ <path d="M327 22q1 13 12 14-11 1-12 13-1-12-12-13 11-1 12-14ZM82 148q1 10 10 11-9 1-10 11-1-10-10-11 9-1 10-11Z" stroke-width="2" fill="#fffcee"/>
+</g></svg>
+  <span class="audioBars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+ </button>
+ <h1 id="prompt" aria-live="polite"></h1>
+ <p id="tip" aria-live="polite"></p>
+ <div id="proposal" hidden></div>
+ <div id="meter" hidden><div id="level"></div></div>
+ <div class="actions"><button id="talk" class="primary"><svg aria-hidden="true" class="icon start"><use href="#i-mic"/></svg><svg aria-hidden="true" class="icon pause"><use href="#i-pause"/></svg><span id="action"></span></button>
+ <button id="testMic">Test mic</button></div>
+ <div id="backupInfo" hidden></div>
+ <button id="voiceHelp" hidden></button>
+ <div class="compose">
+  <form><input aria-label="Type an order" maxlength="240" autocomplete="off"><button aria-label="Send"><svg aria-hidden="true" class="icon "><use href="#i-send"/></svg></button></form>
+  <div id="chips"></div>
+ </div>
+</section>
+<a href="#basket" id="jump"><svg aria-hidden="true" class="icon "><use href="#i-bag"/></svg><span></span><svg aria-hidden="true" class="icon "><use href="#i-down"/></svg></a>
+<section class="sheet" id="basket">
+ <div class="line cartTitle"><h2><svg aria-hidden="true" class="icon "><use href="#i-bag"/></svg><span data-en="Your basket" data-hi="आपका कार्ट">Your basket</span> <span id="progress"></span></h2>
+ <button id="reset"><svg aria-hidden="true" class="icon "><use href="#i-reset"/></svg><span data-en="Start over" data-hi="फिर से शुरू करें">Start over</span></button></div>
+ <div id="rows"></div>
+ <div class="tally">
+  <div class="line subtotal"><strong><span data-en="Basket total" data-hi="कुल कीमत">Basket total</span></strong><strong id="amount" aria-live="polite"></strong></div>
+  <div class="line allowance"><button id="budgetButton" aria-expanded="false" aria-controls="budgetOptions"><svg aria-hidden="true" class="icon "><use href="#i-wallet"/></svg><span></span><svg aria-hidden="true" class="icon "><use href="#i-down"/></svg></button>
+   <span id="balance" aria-live="polite"></span></div>
+  <div id="track" hidden><div></div></div>
+  <div id="budgetOptions" hidden><button data-limit="100">₹100</button><button data-limit="200">₹200</button><button data-limit="500">₹500</button><button data-limit=""><span data-en="Clear" data-hi="हटाएँ">Clear</span></button></div>
+ </div>
+ <div class="line foot"><button id="undo"><svg aria-hidden="true" class="icon "><use href="#i-undo"/></svg><span data-en="Undo" data-hi="वापस">Undo</span></button>
+ <button class="primary" id="finish"><span data-en="Review order" data-hi="ऑर्डर देखें">Review order</span><b id="qty" hidden></b><svg aria-hidden="true" class="icon "><use href="#i-right"/></svg></button></div>
 </section></div>
-<details><summary data-en="Conversation log" data-hi="बातचीत"></summary><div id="log"></div></details>
-<footer><span data-en="Demo only. AI uses recent chat and cart details on the server. Browser voice may process audio online. Reload to clear this tab." data-hi="डेमो। AI हाल की बातचीत और कार्ट सर्वर पर इस्तेमाल करता है। ब्राउज़र आवाज़ ऑनलाइन प्रोसेस कर सकता है। रीलोड करने से बातचीत मिटेगी।"></span> <a href="source.html" target="_blank" rel="noopener" data-en="Source files ↗" data-hi="सोर्स कोड ↗"></a></footer>
+<details class="history"><summary><svg aria-hidden="true" class="icon "><use href="#i-chat"/></svg><span data-en="Conversation log" data-hi="बातचीत">Conversation log</span><svg aria-hidden="true" class="icon "><use href="#i-down"/></svg> <span id="context"></span></summary><div id="log"></div></details>
+<footer class="line"><span><span data-en="Demo store · Sample prices · No payment or delivery" data-hi="डेमो दुकान · नमूना कीमतें · कोई भुगतान या डिलीवरी नहीं">Demo store · Sample prices · No payment or delivery</span></span>
+<nav><a href="guide.html" target="_blank" rel="noopener"><span data-en="Help" data-hi="मदद">Help</span></a><a href="source.html" target="_blank" rel="noopener"><span data-en="Source files ↗" data-hi="सोर्स कोड ↗">Source files ↗</span></a></nav></footer>
+<p class="privacy"><span data-en="With AI on, recent chat and basket details go to the server. Browser voice may process audio online. Reload to clear this tab." data-hi="AI हाल की बातचीत और कार्ट सर्वर पर इस्तेमाल करता है। ब्राउज़र आवाज़ ऑनलाइन प्रोसेस कर सकता है। रीलोड करने से बातचीत मिटेगी।">With AI on, recent chat and basket details go to the server. Browser voice may process audio online. Reload to clear this tab.</span></p>
 </main>
 <dialog aria-labelledby="reviewTitle"><small id="stage"></small><h2 id="reviewTitle"></h2>
 <p id="summary"></p><pre></pre><div class="line subtotal"><span data-en="Total" data-hi="कुल"></span><strong id="bill"></strong></div>
 <p id="reviewHint" aria-live="polite"></p>
-<div class="line receiptTools"><button id="edit"></button><a id="csv" download="shelftalk-order.csv">CSV ↓</a><button id="copy"></button></div>
+<p id="trialEnd" hidden></p><div class="line receiptTools"><button id="edit"></button><a id="csv" download="shelftalk-order.csv">CSV ↓</a><button id="copy"></button></div>
 <button id="confirm" class="primary" data-en="Confirm demo order" data-hi="डेमो ऑर्डर पक्का करें"></button>
 </dialog>
 <script src="engine.js"></script><script src="cart-tools.js"></script><script src="conversation.js"></script><script src="voice.js"></script><script src="app.js"></script></body></html>

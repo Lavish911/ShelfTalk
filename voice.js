@@ -41,6 +41,11 @@ function micError(code){
     'language-not-supported':tr('Try on-device voice for this language.','इस भाषा के लिए डिवाइस मोड चुनें।')
   }
   stop((hint[code]||tr('Check your microphone or switch voice mode.','माइक जाँचें या आवाज़ का मोड बदलें।'))+' ('+code+')')
+  const help=$('#voiceHelp')
+  if(help&&Recognition){
+    help.hidden=false
+    help.textContent=backup?tr('Try browser voice','ब्राउज़र मोड आज़माएँ'):tr('Try on-device voice','डिवाइस मोड आज़माएँ')
+  }
 }
 function showTranscript(){
   return typeof agent!=='undefined'&&agent.heard&&(agent.missed||agent.pending||

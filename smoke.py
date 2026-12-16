@@ -130,6 +130,13 @@ with sync_playwright() as p:
         assert 0<int(page.inner_text('#amount')[1:])<=100
         say('what was my budget')
         assert '100' in page.inner_text('#prompt')
+        assert page.inner_text('#balance')=='₹'+str(100-int(pair_price[1:]))+' left'
+        if pair_price=='₹52':
+            say('How many more eggs can I afford?')
+            assert '₹42' in page.inner_text('#proposal')
+            say('yes')
+            assert page.inner_text('#balance')=='₹6 left'
+            assert page.inner_text('#amount')=='₹94'
         say('checkout')
         say('confirm order')
         assert page.inner_text('#reviewTitle')=='Order confirmed'
@@ -148,8 +155,9 @@ with sync_playwright() as p:
         assert len(lookup.value.request.post_data_json['history'])==2
         page.wait_for_function("document.querySelector('#prompt').textContent.includes('coffee')")
         assert page.inner_text('#amount')=='₹90'
+        page.click('.prefs summary')
         page.click('#aiToggle')
-        assert page.inner_text('#aiToggle')=='AI off'
+        assert page.text_content('#aiToggle')=='AI off'
         type_order('add two eggs one sugar')
         assert page.inner_text('#amount')=='₹152'
         print('Live suggestions, memory, cart proposal, catalogue lookup and AI off passed')
