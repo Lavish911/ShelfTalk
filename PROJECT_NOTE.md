@@ -2,22 +2,24 @@
 
 [Live demo](https://shelftalk-stocktake.vercel.app/) · [Source and setup](README.md)
 
-## Why I chose grocery ordering
+## Who is ShelfTalk for, and why did you choose grocery ordering as your use case?
 
-I chose grocery ordering because it’s an everyday activity. When I’m checking what’s missing in the kitchen, it feels faster to say what I need than to find and add each product manually. ShelfTalk lets customers order in English or Hindi and review an itemised receipt.
+So , ShelfTalk is for anyone who orders groceries. I chose this use case because grocery shopping is an everyday activity for most people, and I feel speaking is faster than searching for and adding each product manually.
 
-## What my friend found
+## What broke while building ShelfTalk, and what did you do to fix it?
 
-The first time my friend tried it, he said “add two milk”. The app heard “too” instead of “two” and gave an error. I updated the parser to ask whether he meant two milk packets before changing the cart. I also added checks to keep unrelated speech from changing the order.
+So The main issue was with the microphone. When my friend used it and said “add two milk,” it was only hearing “add” or “too” instead of “two.” After getting feedback from him, I fixed it by making it wait for the whole sentence and updating the parser to confirm the quantity if it wasn’t clear.
 
 On his second try, he got an error in Hindi. I updated the Hindi prompts and how the app handles product names and quantities.
 
-## With one more week
+## What else did your friend say or do when he tried ShelfTalk?
 
-I’d let kirana shops upload their own products and prices. Right now the demo uses six sample products and simulates checkout.
+He said it’s good for elderly people, people who can’t use their hands to write, and those who don’t know how to use technology. After using it, he said it was good but would need more improvements in the future.
 
-## Tools I used
+## What would you build next if you had one more week to work on ShelfTalk?
 
-I used JavaScript and Transformers.js to run LiquidAI’s LFM2.5-350M for English suggestions and follow-up questions. It can suggest cart changes, but the app checks quantities and calculates prices. Direct orders work in English and Hindi with AI off.
+If I had one more week, I would let local kirana shop owners upload their own products and prices so that people could order groceries from nearby shops.
 
-I used HTML, CSS, browser speech APIs, optional Whisper Tiny, Node.js, Playwright and Vercel. OpenAI Codex helped with code, tests and documentation.
+## What tools and AI systems did you use to build ShelfTalk?
+
+I used Codex as my main tool for coding and testing. I approved everything before allowing it to write code. I also used Antigravity as an independent reviewer. AI helped me bring this program to life with more creativity and suggestions that I couldn't have thought of myself.
